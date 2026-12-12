@@ -23,7 +23,6 @@ const feeTxt=n=>n===null?'按方案收費':n===0?'免費入場':yen(n);
 const stopName=s=>byID[s.id]?.name||s.name||'自訂行程';
 const price=(p,d)=>!p?null:p.id==='zoo'&&d>='2027-04-29'?1400:p.id==='goryokaku'&&d>='2027-04-01'?1500:p.id==='shikisai'&&[7,8,9].includes(+d.slice(5,7))?800:p.fee;
 const placeMap=p=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(p.lat+','+p.lng);
-const routeMap=(a,b,drive=false)=>'https://www.google.com/maps/dir/?api=1&origin='+a.lat+','+a.lng+'&destination='+b.lat+','+b.lng+'&travelmode='+(drive?'driving':'transit');
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const stop=(id,time='',note='',length=0)=>({id,time,note,len:length||byID[id].mins});
 const custom=(name,time,len,note='')=>({name,id:'',time,len,note});
@@ -53,17 +52,55 @@ function km(a,b){
  const r=Math.PI/180,s=Math.sin;
  return 12742*Math.asin(Math.sqrt(s((b.lat-a.lat)*r/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*s((b.lng-a.lng)*r/2)**2))
 }
-// Coarse planning allowances, not departures or live route results.
-const pairs=[['札幌','星野',155,145],['札幌','小樽',65,60],['札幌','千歲',60,65],['札幌','旭川',150,145],['札幌','函館',285,300],['札幌','洞爺湖',170,145],['札幌','登別',130,110],['美瑛','富良野',85,50],['札幌','富良野',200,160],['札幌','美瑛',200,170],['美瑛','旭川',90,55],['登別','洞爺湖',100,60],['千歲','星野',120,110],['旭川','富良野',130,90]];
-function gap(a,b,mode){
- if(!a||!b)return 0;
- const drive=mode==='drive',k=km(a,b),pair=pairs.find(row=>row.includes(a.region)&&row.includes(b.region)&&a.region!==b.region);
- if(pair)return pair[drive?3:2];
- if([a.id,b.id].includes('gateaux')&&a.region===b.region)return drive?45:80;
- if(k<1.3)return Math.max(10,Math.ceil(k*3.6)*5);
- if(a.region==='星野'&&b.region==='星野')return 25;
- return Math.ceil((a.region===b.region?(drive?k*2+12:k*3+16):(drive?k*1.35+20:k*1.75+45))/5)*5;
+// Driving distances follow OSM roads. Public transport times are planning allowances.
+const regionalTimes = [
+ ['札幌','星野',155],['札幌','小樽',65],['札幌','千歲',60],['札幌','旭川',150],['札幌','函館',285],['札幌','洞爺湖',170],['札幌','登別',130],
+ ['美瑛','富良野',85],['札幌','富良野',200],['札幌','美瑛',200],['美瑛','旭川',90],['登別','洞爺湖',100],['千歲','星野',120],['旭川','富良野',130]
+];
+const distanceText=meters=>meters<1000?Math.round(meters/10)*10+' 米':(meters/1000).toFixed(1).replace(/\.0$/,'')+' 公里';
+const legIcon=leg=>leg.kind==='walking'?'Footprints':leg.kind==='driving'?'Route':leg.kind==='resort'?'Bus':'TrainFront';
+function journey(a,b,mode='transit'){
+ if(!a||!b||a.id===b.id)return null;
+ const road=ROUTES[a.id]?.[b.id];
+ const direct=Math.round(km(a,b)*1000);
+ const [meters,seconds,onFoot,footSec]=road||[direct,Math.round(direct*.115)];
+ const drive=mode==='drive',same=a.region===b.region;
+ const round=x=>Math.ceil(x/5)*5;
+ if(same&&a.region==='星野'){
+   return {kind:'resort',name:'園內接駁／步行',meters:direct,minutes:25,basis:'直線'};
+ }
+ if(!drive&&onFoot){
+   return {kind:'walking',name:'步行',meters:onFoot,minutes:Math.max(5,round(footSec/60)),basis:'步行'};
+ }
+ const basis=road?'道路':'直線';
+ if(drive)return {kind:'driving',name:'自駕',meters,minutes:Math.max(5,round(seconds/60+5)),basis};
+ const regionPair=!same&&regionalTimes.find(([x,y])=>(x===a.region&&y===b.region)||(y===a.region&&x===b.region));
+ const remote=[a,b].some(p=>p.zone==='郊區');
+ const longBus=[a,b].some(p=>p.id==='gateaux');
+ const railTime=regionPair?regionPair[2]:0;
+ const local=(seconds/60)*1.35+(remote?21:15);
+ const cross=railTime?Math.max(railTime,seconds/60*.85+20):Math.max(60,seconds/60*1.25+40);
+ const time=same?(longBus?Math.max(80,local):local):cross+(longBus?60:0);
+ return {kind:'transit',name:'公共交通',meters,minutes:round(time),basis};
 }
+const gap=(a,b,mode)=>journey(a,b,mode)?.minutes||0;
+const tripDistance=leg=>(leg.basis==='直線'?'直線 ':leg.kind==='transit'?'道路 ':'')+distanceText(leg.meters);
+const legLine=leg=>leg.name+'約 '+duration(leg.minutes)+' · '+tripDistance(leg);
+function routeMap(a,b,drive=false){
+ const path=journey(a,b,drive?'drive':'transit');
+ const mode=path?.kind==='resort'?'walking':path?.kind||'transit';
+ return 'https://www.google.com/maps/dir/?api=1&origin='+a.lat+','+a.lng+'&destination='+b.lat+','+b.lng+'&travelmode='+mode;
+}
+const reviewMap=p=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(p.google.scope||p.name)+'&query_place_id='+encodeURIComponent(p.google.placeId);
+const travelNote='短途按步行路線估算，公共交通旁的公里數為道路距離參考，並非列車里程。星野園內列出直線距離。車程不含即時交通、積雪或實際班次。';
+function routeTotals(rows){
+ const linked=rows.filter(r=>r.leg);
+ return {count:linked.length,meters:linked.reduce((s,r)=>s+r.leg.meters,0),minutes:linked.reduce((s,r)=>s+r.leg.minutes,0),partial:linked.some(r=>r.viaCustom)};
+}
+function nearestTo(base,mode){
+ return PLACES.filter(p=>p.id!==base.id).map(p=>({p,leg:journey(base,p,mode)})).sort((a,b)=>a.leg.meters-b.leg.meters)
+}
+
 function hours(p,date){
  let open=p.open,close=p.close,last=null,closed=false,season='';
  const md=date.slice(5),mo=+md.slice(0,2),winter=mo>=11||mo<=3;
@@ -96,10 +133,12 @@ function hours(p,date){
 }
 function schedule(t,index){
  const day=t.days[index],date=dateAdd(t.date,index);
- let prev=null,end=mins(day.start),cost=0,unknown=0;
+ let prev=null,via=false,end=mins(day.start),cost=0,unknown=0;
  const alerts=[],rows=[],add=(text,p,level='warn',link)=>alerts.push({text,p,level,link});
  for(const [i,s] of day.stops.entries()){
- const p=byID[s.id],h=p?hours(p,date):{},travel=gap(prev,p,t.mode),arrival=end+travel;
+ const p=byID[s.id],h=p?hours(p,date):{};
+ const leg=journey(prev,p,t.mode),viaCustom=Boolean(leg&&via);
+ const travel=viaCustom?0:(leg?.minutes||0),arrival=end+travel;
  const start=s.time?mins(s.time):Math.max(arrival,mins(h.open));
  const name=stopName(s),fee=price(p,date);
  end=start+s.len;
@@ -119,17 +158,17 @@ function schedule(t,index){
  if(p.id==='gateaux'&&t.mode!=='drive')add('香甜王國可乘札幌站北口免費接駁車，出發前先核對班次。',p,'tip',transport.gateaux[1]);
  if(p.id==='bluepond'&&[12,1,2,3].includes(+date.slice(5,7)))add('白金青池冬季可能結冰，日間未必看到藍色池水。',p,'tip');
  }
- rows.push({s,p,name,start,end,travel,prev,fee,i});
- prev=p
+ rows.push({s,p,name,start,end,travel,prev,fee,i,leg,viaCustom});
+ if(p){prev=p;via=false}else if(prev)via=true;
  }
  if(rows.some(r=>r.p?.region==='星野')&&t.mode!=='drive')add('星野日歸遊請先訂好特急來回車票，抵達後向櫃台預約回程接駁。',null,'tip',transport.bus[1]);
  if(rows.length&&end>1320&&end<1440&&t.mode!=='drive'&&!rows.some(r=>r.p?.region==='星野'))add('行程於 '+clock(end)+' 結束，請確認回程末班車。',null,'warn',transport.jrinfo[1]);
  if(rows.length&&!alerts.some(a=>a.level==='warn')){
  const last=rows.at(-1).p;
- const next=last&&PLACES.filter(c=>c.region===last.region&&!rows.some(r=>r.p?.id===c.id)).sort((a,b)=>km(last,a)-km(last,b)).find(c=>{const h=hours(c,date);return !h.closed&&!h.season&&Math.max(end+gap(last,c,t.mode),mins(h.open))+c.mins<=Math.min(1260,mins(h.close)||1440)});
- if(next)add('順路推薦「'+next.name+'」，從'+last.name+'出發約 '+duration(gap(last,next,t.mode))+'，建議預留 '+duration(next.mins)+'遊覽。',next,'tip');
+ const next=last&&PLACES.filter(c=>c.region===last.region&&!rows.some(r=>r.p?.id===c.id)).sort((a,b)=>journey(last,a,t.mode).meters-journey(last,b,t.mode).meters).find(c=>{const h=hours(c,date);return !h.closed&&!h.season&&Math.max(end+gap(last,c,t.mode),mins(h.open))+c.mins<=Math.min(1260,mins(h.close)||1440)});
+ if(next)add('順路推薦「'+next.name+'」，從'+last.name+'出發，'+legLine(journey(last,next,t.mode))+'，建議預留 '+duration(next.mins)+'遊覽。',next,'tip');
  else if(last&&!alerts.length)add(last.tip,last,'tip');
  }
  alerts.sort((a,b)=>Number(b.level==='warn')-Number(a.level==='warn'));
- return {date,rows,cost,unknown,alerts,day,index};
+ return {date,rows,cost,unknown,alerts,day,index,totals:routeTotals(rows)};
 }

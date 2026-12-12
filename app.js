@@ -31,7 +31,7 @@ function change(msg,quick=''){
 }
 function setTrip(t){trip=t;day=0;persist();close();renderPlan();renderResults(true)}
 function create(t){snapshot();state.trips.unshift(t);setTrip(t);notify('已建立「'+t.name+'」',true)}
-function resetFilters(){cat='全部';region='';query='';filter={};$('#query').value='';$('#region').value=''}
+function resetFilters(){zone='all';nearId='';radius=15;cat='全部';region='';query='';filter={};$('#query').value='';$('#region').value=''}
 function slideBy(n){
  slide=(slide+n+slides.length)%slides.length;
  $('#hero').style.setProperty('--cover','url("photos/'+slides[slide][0]+'")');
@@ -49,24 +49,133 @@ function addButton(p,full=false){
  const i=trip.days[day].stops.findIndex(s=>s.id===p.id),done=i!==-1;
  return btn(done?'edit':'add',icon(done?'Check':'Plus',full?19:22)+(full?(done?'已加入 Day '+(day+1)+'，編輯時間':'加入 Day '+(day+1)):''),full?'solid full':('add '+(done?'added':'')),done?i:p.id,done?'編輯已加入的'+p.name:'將'+p.name+'加入 Day '+(day+1));
 }
-function card(p,i){
- return `<article class="place"><button class="cardphoto" data-act="detail" data-id="${p.id}" aria-label="查看${esc(p.name)}"><img src="${p.img}" alt="${esc(p.name)}" loading="${i<6?'eager':'lazy'}"></button>${hearts(p)}<div class="cardtext"><button class="cardtitle" data-act="detail" data-id="${p.id}"><b>${esc(p.name)}</b><span>${icon('MapPin',15)}${p.region}<em></em>${icon('Clock3',15)}${duration(p.mins)}</span></button>${addButton(p)}</div></article>`
+let zone='all',nearId='',radius=15;
+const areaOptions=[['all','全部','Compass'],['city','市區','Landmark'],['out','郊區','Mountain'],['near','鄰近景點','Navigation']];
+const regionGroups=()=>regions.map(city=>[city,PLACES.filter(p=>p.region===city)]);
+function nearOrigin(){
+ const last=trip.days[day].stops.map(s=>byID[s.id]).filter(Boolean).at(-1);
+ return byID[nearId]||last||PLACES.find(p=>p.region===region)||byID.odori;
 }
+function compactSelect(id,title,options){
+ return `<label class="select smallSelect"><select id="${id}" aria-label="${title}">${options}</select>${icon('ChevronDown',16)}</label>`
+}
+function areaNav(){
+ const base=nearOrigin(),isNear=zone==='near';
+ const seg=areaOptions.map(([id,label,ic])=>btn('zone',icon(ic,16)+label,id===zone?'active':'',id)).join('');
+ const cities=opt('','全部地區',region)+regions.map(k=>opt(k,k,region)).join('');
+ const origins=opt('','自動 · '+(trip.days[day].stops.some(s=>s.id)?'最後一站':'預設起點'),'')+regionGroups().map(([c,list])=>'<optgroup label="'+c+'">'+list.map(p=>opt(p.id,p.name,nearId)).join('')+'</optgroup>').join('');
+ const distance=[2,5,15,30,60,120,500].map(n=>opt(n,n===500?'不限距離':n+' 公里內',radius)).join('');
+ $('#areaNav').innerHTML=`<div class="areaMenu"><div class="areaTabs" role="group" aria-label="按位置篩選">${seg}</div>${compactSelect('citySelect','按城市或地區篩選',cities)}</div>
+ ${isNear?`<div class="around"><div><span>起點</span>${compactSelect('nearFrom','鄰近景點的起點',origins)}${compactSelect('radius','搜尋距離',distance)}</div><p>${icon('MapPin',15)}由${esc(base.name)}出發，由近至遠排列。${!nearId?'起點隨當日行程更新。':''}</p></div>`:''}`;
+ if(isNear)$('#nearFrom').value=nearId;
+ $('#areaNav').querySelectorAll('[data-act=zone]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.id===zone)));
+}
+function chooseArea(next,id=''){
+ zone=next;nearId=id;
+ if(zone==='near'){
+  radius=15;
+  if(!id&&region&&nearOrigin().region!==region)nearId=PLACES.find(p=>p.region===region)?.id||'';
+  delete filter.order;region='';$('#region').value='';
+  const closest=nearestTo(nearOrigin(),trip.mode)[0]?.leg.meters||0;
+  radius=[15,30,60,120,500].find(n=>n*1000>=closest)||500;
+ }
+ renderResults()
+}
+function showNearby(id=''){
+ close();favorite=false;resetFilters();chooseArea('near',id);goExplore();
+}
+function compactRating(p){
+ const g=p.google;
+ if(!g?.rating)return '';
+ const count=g.count.toLocaleString('en-US');
+ return `<span class="rating" title="${esc(g.scope||p.name)} · Google 地圖評分">${icon('Star',14,true)}<strong>${g.rating.toFixed(1)}</strong><small>Google · ${count}<span class="unit"> 則</span></small></span>`;
+}
+function card(p,i){
+ const leg=zone==='near'?journey(nearOrigin(),p,trip.mode):null;
+ return `<article class="place"><button class="cardphoto" data-act="detail" data-id="${p.id}" aria-label="查看${esc(p.name)}"><img src="${p.img}" alt="${esc(p.name)}" loading="${i<6?'eager':'lazy'}"><span class="areaTag">${icon('MapPin',14)}${p.region} · ${p.zone}</span></button>${hearts(p)}
+ <div class="cardtext"><div class="cardHeading"><button data-act="detail" data-id="${p.id}">${esc(p.name)}</button>${addButton(p)}</div>
+ <div class="cardmeta"><button class="reviewJump" data-act="review" data-id="${p.id}" aria-label="查看${esc(p.name)}的 Google 評價">${compactRating(p)}</button><span class="visitLen">${icon('Clock3',14)}${p.mins%60?p.mins+' 分鐘':duration(p.mins)}</span></div>
+ <button class="cardinfo" data-act="detail" data-id="${p.id}">
+ <span class="intro">${esc(p.desc)}</span>${p.google.scope?'<span class="scope">評分對象 · '+esc(p.google.scope)+'</span>':''}</button>
+ ${leg?anchor(routeMap(nearOrigin(),p,trip.mode==='drive'),icon(legIcon(leg),16)+'<span>'+tripDistance(leg)+' · '+leg.name+'約 '+duration(leg.minutes)+'</span>'+icon('ExternalLink',14),'legChip'):''}</div></article>`
+}
+function resultsGrid(arr){
+ const grouped=!region&&zone!=='near'&&(!filter.order||filter.order==='region')&&(zone!=='all'||filter.order==='region');
+ if(!grouped)return '<div class="cards">'+arr.map(card).join('')+'</div>';
+ let offset=0;
+ return regions.map(city=>{
+  const list=arr.filter(p=>p.region===city);if(!list.length)return '';
+  return `<div class="cityResults"><h3>${icon('MapPin',18)}${city}<small>${list.length} 個景點</small></h3><div class="cards">${list.map(p=>card(p,offset++)).join('')}</div></div>`
+ }).join('')
+}
+function reviewPanel(p){
+ const g=p.google;
+ return `<section class="reviewPanel"><div class="reviewHead"><div><h3>Google 地圖評價</h3><span>${esc(g.scope||p.name)}</span></div>${anchor(reviewMap(p),icon('Star',17,true)+'<b>'+g.rating.toFixed(1)+'</b> / 5'+icon('ExternalLink',14),'reviewScore')}</div>
+ <div class="reviewCount">${g.count.toLocaleString('en-US')} 則評價 · ${anchor(g.via,'Wanderlog 收錄','link')} · <span class="collected">2026/12 整理</span></div>
+ <div class="reviewText"><strong>實用評論精選</strong><p>${esc(g.review)}</p>
+ <blockquote lang="${p.id==='morning'?'ja':'en'}">“${esc(g.quote)}”</blockquote>
+ <div class="byline"><span>${esc(g.author)} · ${esc(g.date.replaceAll('-','/'))}</span>${anchor(g.source,'Google 原評'+icon('ExternalLink',14),'link')}</div></div>
+ <small>中文為個別旅客的評論摘要。引號內為原文節錄，實際安排或有改變。</small></section>`
+}
+function nearbyBlock(p){
+ const list=nearestTo(p,trip.mode).filter(x=>x.leg.meters<=60000).slice(0,3);
+ return `<div class="nearbyHead"><h3>鄰近景點</h3>${btn('around','查看更多','link',p.id)}</div>`+
+ (list.map(({p:c,leg})=>btn('detail',photo(c)+'<span><b>'+esc(c.name)+'</b><small>'+legLine(leg)+'</small></span>'+icon('ChevronRight',16),'nearbyRow',c.id)).join('')||'<p class="micro">附近 60 公里內暫無其他已收錄景點。</p>')
+}
+function legAnchor(r,cls=''){
+ const x=r.leg;
+ if(!x)return '';
+ const copy=icon(legIcon(x),15)+'<span>'+tripDistance(x)+' · '+x.name+'約 '+duration(x.minutes)+'</span>'+icon('ExternalLink',13);
+ return anchor(routeMap(r.prev,r.p,trip.mode==='drive'),copy,cls)
+}
+function legBar(r){
+ if(!r.leg)return '';
+ return `<div class="legBar">${r.viaCustom?'<span>由'+esc(r.prev.name)+'直達，未計入排程</span>':''}${legAnchor(r,'legLink')}</div>`
+}
+function legSummary(sc){
+ const t=sc.totals;
+ if(!t.count)return '';
+ return `<div class="legTotal">${icon('Route',16)}<span>${t.count} 段${t.partial?'（直達參考）':''} · 約 ${distanceText(t.meters)} · ${duration(t.minutes)}</span></div>`
+}
+function legList(routes){
+ if(!routes.length)return '<div class="notice">同一天加入兩個景點後，這裡會顯示兩站之間的距離和交通時間。</div>';
+ return routes.map(r=>{
+  const drive=journey(r.prev,r.p,'drive'),transit=journey(r.prev,r.p,'transit');
+  return `<section class="routeCard"><h3>${esc(r.prev.name)} 至 ${esc(r.name)}</h3>
+  ${r.viaCustom?'<small>中途有自訂項目，以下為直達參考，未計入排程。</small>':''}
+  ${(drive.kind==='resort'?[transit]:[transit,drive]).map(x=>anchor(routeMap(r.prev,r.p,x.kind==='driving'),icon(legIcon(x),18)+'<span>'+legLine(x)+'</span>'+icon('ExternalLink',15),x.kind===r.leg.kind?'routeChoice picked':'routeChoice')).join('')}
+  </section>`
+ }).join('')
+}
+function areaName(rows){
+ const cities=[...new Set(rows.filter(r=>r.p).map(r=>r.p.region))];
+ return cities.length?cities.join('、'):'';
+}
+function travelModeButtons(){
+ return '<div class="travelSwitch" aria-label="整趟旅程的主要交通方式">'+btn('tripMode',icon('TrainFront',16)+'公共交通',trip.mode==='drive'?'':'active','transit')+btn('tripMode',icon('Route',16)+'自駕',trip.mode==='drive'?'active':'','drive')+'</div>'
+}
+
+
 function matches(){
  const normalize=x=>x.toLowerCase().replace(/[\s’']/g,'');
+ const base=nearOrigin();
  let arr=PLACES.filter(p=>{
+ if(zone==='city'&&p.zone!=='市區'||zone==='out'&&p.zone!=='郊區')return false;
+ if(zone==='near'&&(base.id===p.id||radius!==500&&journey(base,p,trip.mode).meters>radius*1000))return false;
  if(favorite&&!state.favs.includes(p.id)||region&&region!==p.region||cat!=='全部'&&cat!==p.cat)return false;
  if(filter.free&&price(p,dateAdd(trip.date,day))!==0||filter.short&&p.mins>60||filter.hide&&trip.days.some(d=>d.stops.some(s=>s.id===p.id)))return false;
  if(!query)return true;
- return normalize([p.name,p.cat,p.region,keywords[p.id]||'',aliases[p.region]||'',p.desc].join(' ')).includes(normalize(query))
+ return normalize([p.name,p.cat,p.region,p.zone,p.district,p.intro,keywords[p.id]||'',aliases[p.region]||'',p.desc].join(' ')).includes(normalize(query))
  });
  if(filter.order==='duration')arr.sort((a,b)=>a.mins-b.mins);
  if(filter.order==='fee')arr.sort((a,b)=>(price(a,dateAdd(trip.date,day))??1e6)-(price(b,dateAdd(trip.date,day))??1e6));
  if(filter.order==='region')arr.sort((a,b)=>regions.indexOf(a.region)-regions.indexOf(b.region));
+ if(filter.order==='rating')arr.sort((a,b)=>b.google.rating-a.google.rating||b.google.count-a.google.count);
+ if(zone==='near')arr.sort((a,b)=>journey(base,a,trip.mode).meters-journey(base,b,trip.mode).meters);
  return arr
 }
 function renderResults(keep=false){
- nav();
+ nav();areaNav();
  const el=$('#results'),arr=matches(),extra=filter.free||filter.short||filter.hide||filter.order;
  $('#count').textContent=arr.length+' 個景點';
  $('.filter').classList.toggle('picked',!!extra);
@@ -74,27 +183,28 @@ function renderResults(keep=false){
  const pos=$('#cats').scrollLeft;
  $('#cats').innerHTML=Object.entries(categories).map(([k,v])=>btn('cat',(k==='全部'?'':icon(v,17))+k,k===cat?'picked':'',k)).join('');
  $('#cats').scrollLeft=pos;
- $('#activeFilters').innerHTML=[['region',region],['query',query],['free',filter.free?'免費入場':''],['short',filter.short?'1 小時內':''],['hide',filter.hide?'未加入行程':''],['order',({duration:'時間較短',fee:'票價較低',region:'按地區'})[filter.order]]].filter(x=>x[1]).map(([k,v])=>btn('clear',esc(v)+icon('X',14),'miniChip',k)).join('');
- if(view==='map'&&keep&&map&&arr.length){drawMarkers(arr);return}
+ $('#activeFilters').innerHTML=[['region',region],['query',query],['free',filter.free?'免費入場':''],['short',filter.short?'1 小時內':''],['hide',filter.hide?'未加入行程':''],['order',({duration:'時間較短',fee:'票價較低',region:'按地區',rating:'Google 評分最高'})[filter.order]]].filter(x=>x[1]).map(([k,v])=>btn('clear',esc(v)+icon('X',14),'miniChip',k)).join('');
+ if(view==='map'&&keep&&map&&arr.length&&zone!=='near'){drawMarkers(arr);return}
  if(map){map.remove();map=null}
  if(!arr.length){
  const noFav=favorite&&!state.favs.length;
- el.innerHTML=`<div class="empty">${icon(noFav?'Heart':'Search',32)}<h3>${noFav?'還未收藏景點':'沒有符合條件的景點'}</h3><p>${noFav?'點選景點相片上的愛心，方便稍後再比較。':'試試其他關鍵字，或清除目前的篩選。'}</p>${btn(noFav?'home':'reset',noFav?'探索景點':'清除篩選','outline')}</div>`;
- }else if(view==='grid')el.innerHTML=`<div class="cards">${arr.map(card).join('')}</div>`;
+ el.innerHTML=`<div class="empty">${icon(noFav?'Heart':'Search',32)}<h3>${noFav?'還未收藏景點':'沒有符合條件的景點'}</h3><p>${noFav?'點選景點相片上的愛心，方便稍後再比較。':'可放寬距離、改選地區，或清除目前的篩選。'}</p>${btn(noFav?'home':'reset',noFav?'探索景點':'清除篩選','outline')}</div>`;
+ }else if(view==='grid')el.innerHTML=resultsGrid(arr);
  else {el.innerHTML='<div id="map" aria-label="景點地圖"></div><div id="mapList"></div>';loadMap()}
 }
 function renderPlan(){
- const {rows,alerts,date,day:d,cost,unknown}=schedule(trip,day);
+ const sc=schedule(trip,day),{rows,alerts,date,day:d,cost,unknown}=sc;
  const action=alerts[0];
- const body=rows.map(({p,s,i,name,start})=>`<div class="stop" data-index="${i}" draggable="true"><span class="grip" aria-hidden="true">${icon('GripVertical',17)}</span>
+ const body=rows.map(({p,s,i,name,start})=>`${legBar(rows[i])}<div class="stop" data-index="${i}" draggable="true"><span class="grip" aria-hidden="true">${icon('GripVertical',17)}</span>
  <button class="stopmain" data-act="edit" data-id="${i}" aria-label="編輯${esc(name)}">${p?photo(p):'<span class="customPic">'+icon('NotebookPen',21)+'</span>'}<span class="stoptext"><b>${esc(name)}</b><span class="meta">${clock(start)}<em></em>${duration(s.len)}</span></span></button>${btn('remove',icon('X',17),'remove',i,'移除'+name)}</div>`).join('');
  const tip=action?`<button class="tip ${action.level}" data-act="tips"><span>${icon(action.level==='warn'?'TriangleAlert':'Lightbulb',18)}</span><div><b>${action.level==='warn'?'行程提醒':'行程小提示'}${alerts.length>1?'（'+alerts.length+'）':''}</b><div>${esc(action.text)}</div></div>${icon('ChevronRight',16)}</button>`:'';
  const el=$('#plan'),pos=el.scrollTop;
  el.innerHTML=`<div class="paneltop"><h2>${icon('CalendarDays',23)}我的行程</h2>${trip.sample?'<span class="sample">範例</span>':''}<div class="spacer"></div>${btn('manage',icon('Ellipsis',22),'subtle','','切換及管理旅程')+btn('drawerClose',icon('X'),'drawerX','','關閉行程')}</div>
  <button class="daterow" data-act="settings" aria-label="編輯旅程日期及天數">${!trip.sample?'<b>'+esc(trip.name)+'</b>':''}<span>${dateRange(trip)}${icon('Pencil',14)}</span></button>
  <div class="tabs">${trip.days.map((d,i)=>btn('day','Day '+(i+1),i===day?'chosen':'',i,'Day '+(i+1)+' '+showDate(dateAdd(trip.date,i)))).join('')}${trip.days.length<31?btn('dayPlus',icon('Plus',17),'tabplus','','增加一天'):''}</div>
- <div class="dayBar">${btn('start',icon('Clock3',15)+d.start+' 出發'+icon('ChevronDown',14),'starttime','','修改出發時間')}<span>${rows.length} 站</span></div>
+ <div class="dayBar">${btn('start',icon('Clock3',15)+d.start+' 出發'+icon('ChevronDown',14),'starttime','','修改出發時間')}<span>${esc(areaName(rows))}${areaName(rows)?' · ':''}${rows.length} 站</span></div>
  <div class="stops">${body||'<div class="noStops">'+icon('MapPinned',28)+'<b>Day '+(day+1)+' 從哪裡開始？</b><p>按景點上的 ＋ 加入行程，或自訂住宿和交通。</p>'+btn('explore','選擇景點','outline')+'</div>'}</div>
+ ${areaName(rows)?'<div class="routeFooter">'+legSummary(sc)+btn('around',icon('Navigation',15)+'找鄰近景點','link')+'</div>':''}
  <div class="extra">${btn('custom',icon('Plus',16)+'自訂行程')+btn('dayRoute',icon('Route',16)+'路線')+btn('tickets',icon('Ticket',16)+'票券')}</div>
  ${tip}
  <div class="panelActions">${btn('overview',icon('BookOpen',18)+'查看行程表','solid')+btn('export',icon('Download',18),'outline','','匯出行程')}</div>`;
@@ -142,12 +252,13 @@ function detail(id){
  activeDetail=id;
  const txt=h.closed?'當日休館或停駛':h.open&&h.close?h.open+' – '+h.close:h.open?h.open+' 起':h.close?'至 '+h.close:'請查官方資訊';
  openModal('detail',esc(p.name),`<div class="detailphoto">${photo(p)}${hearts(p)}</div>
- <div class="detailLine">${icon('MapPin',17)}${p.region}・${p.cat}<em></em>${icon('Clock3',17)}${duration(p.mins)}</div>
- <p class="description">${esc(p.desc)}</p>
+ <div class="detailLine">${icon('MapPin',17)}${esc(p.district)} · ${p.zone} · ${p.cat}<em></em>${icon('Clock3',17)}${duration(p.mins)}</div>
+ <p class="description">${esc(p.desc)}${esc(p.intro)}</p>
  <div class="detailFacts"><div>成人門票參考<b>${feeTxt(price(p,date))}</b></div><div>${showDate(date)} 開放時間<b>${txt}</b></div></div>
  <div class="notice">${icon('Lightbulb',19)}<span>${esc((h.season?h.season+' ':'')+p.tip)}</span></div>
  <div class="inlineLinks">${official(p)}${sale[p.id]?anchor(p.url,'官方資訊'+icon('ExternalLink',14),'link'):''}${anchor(placeMap(p),'Google 地圖'+icon('ExternalLink',14),'link')}</div>
- ${relevant(p).map(ticketCard).join('')}<p class="micro">開放安排及票價以官方最新公告為準。</p>`,`<label class="select chooseDay"><select id="detailDay" aria-label="選擇加入日期">${dayOptions(day)}</select>${icon('ChevronDown',16)}</label>${addButton(p,true)}`,'detail')
+ ${relevant(p).map(ticketCard).join('')}<p class="micro">開放安排及票價以官方最新公告為準。</p>
+ ${reviewPanel(p)}${nearbyBlock(p)}`,`<label class="select chooseDay"><select id="detailDay" aria-label="選擇加入日期">${dayOptions(day)}</select>${icon('ChevronDown',16)}</label>${addButton(p,true)}`,'detail')
 }
 function dayOptions(n){return trip.days.map((d,i)=>opt(i,'Day '+(i+1)+' · '+showDate(dateAdd(trip.date,i)),n)).join('')}
 function settings(mode){
@@ -180,7 +291,7 @@ function editStop(i=-1){
 }
 function filterDialog(){
  const cb=(k,text)=>`<label class="check"><input type="checkbox" name="${k}" ${filter[k]?'checked':''}>${text}</label>`;
- openModal('filter','篩選景點',`<form class="fields" id="form" data-form="filter"><label>排序方式${select('order',[['','熱門推薦'],['duration','停留時間較短'],['fee','參考票價較低'],['region','按地區排列']].map(([v,k])=>opt(v,k,filter.order||'')).join(''))}</label>${cb('free','只看免費入場')+cb('short','停留時間 1 小時內')+cb('hide','隱藏已加入旅程的景點')}</form>`,btn('filterReset','重設','plain')+submit('套用篩選'))
+ openModal('filter','篩選景點',`<form class="fields" id="form" data-form="filter"><label ${zone==='near'?'hidden':''}>排序方式${select('order',[['','熱門推薦'],['duration','停留時間較短'],['fee','參考票價較低'],['region','按地區排列'],['rating','Google 評分最高']].map(([v,k])=>opt(v,k,filter.order||'')).join(''))}</label>${cb('free','只看免費入場')+cb('short','停留時間 1 小時內')+cb('hide','隱藏已加入旅程的景點')}</form>`,btn('filterReset','重設','plain')+submit('套用篩選'))
 }
 function tickets(){
  const mine=[...new Set([trip.days[day],...trip.days].flatMap(d=>d.stops.map(s=>s.id)).filter(Boolean))];
@@ -194,31 +305,37 @@ function notices(sc){
  return sc.alerts.map(a=>`<div class="alertCard ${a.level}">${icon(a.level==='warn'?'TriangleAlert':'Lightbulb',18)}<div>${esc(a.text)}<div class="inlineLinks">${a.p?btn('detail','查看'+esc(a.p.name),'link',a.p.id):''}${a.link?anchor(a.link,'查閱交通'+icon('ExternalLink',14),'link'):a.p?official(a.p):''}</div></div></div>`).join('')
 }
 function dayInfo(key){
- const sc=schedule(trip,day),routes=sc.rows.filter(r=>r.prev&&r.p);
+ const sc=schedule(trip,day),routes=sc.rows.filter(r=>r.leg);
  const tips=key==='tips';
  const keys=[...new Set(sc.rows.flatMap(r=>relevant(r.p)))];
- openModal(key,'Day '+(day+1)+(tips?' · 行程建議':' · 交通路線'),`<p class="micro">${showDate(sc.date)} · ${trip.mode==='drive'?'自駕':'公共交通'}時間按地區和距離粗略估算。自訂項目的交通需自行預留，實際班次請另行查詢。</p>
- ${tips?notices(sc):routes.length?routes.map(r=>anchor(routeMap(r.prev,r.p,trip.mode==='drive'),icon('Route',19)+'<span><b>'+esc(r.prev.name)+' 至 '+esc(r.name)+'</b><small>約 '+duration(r.travel)+' · 在 Google 地圖查詢</small></span>'+icon('ExternalLink',16),'ticketCard')).join(''):'<div class="notice">連續加入兩個景點後，這裡會顯示兩站之間的路線。</div>'}
+ openModal(key,'Day '+(day+1)+(tips?' · 行程建議':' · 交通路線'),`${tips?'':travelModeButtons()+legSummary(sc)}
+ <p class="micro">${showDate(sc.date)} · ${tips?'': '切換交通方式會更新整趟旅程。'}${travelNote}自訂項目請另預留交通時間。</p>
+ ${tips?notices(sc):legList(routes)}
  ${keys.map(ticketCard).join('')}${!keys.includes('jr')?ticketCard('jr'):''}`,btn('settings','交通設定','outline')+btn('overview','查看行程表','solid'))
 }
 function sources(){
- openModal('sources','資料與圖片來源',`<p>北海道試行版收錄 10 個地區的 36 個景點。景點資料參考官方及當地觀光網站，整理於 2026 年 12 月。交通為規劃估算，請在出發前核對營業日、票價及實際班次。</p><p>圖片版權屬原作者或來源網站所有。以下連結可查閱原始出處及授權說明。</p>
+ openModal('sources','資料與圖片來源',`<p>北海道試行版收錄 10 個地區的 36 個景點。景點資料參考官方及當地觀光網站，整理於 2026 年 12 月。交通為規劃估算，請在出發前核對營業日、票價及實際班次。</p>
+ <p>「市區」涵蓋城市中心與主要步行商圈。「郊區」包括外圍地區、山區及度假村，分類供編排行程參考。鄰近景點依當前交通模式估算距離。</p>
+ <p>Google 地圖評分、評價數目和旅客留言經 Wanderlog 整理，2026 年 12 月查閱，並非即時同步。詳情頁提供評分對象、原評及收錄頁連結。精選評論按交通、輪候、遊覽時間和季節等實用資訊挑選，並非 Google 排名。</p>
+ <p>路線資料 © ${anchor('https://www.openstreetmap.org/copyright','OpenStreetMap contributors（ODbL）','link')}，路徑由 ${anchor('https://project-osrm.org/','OSRM','link')} 計算。${travelNote}</p>
+ <p>圖片版權屬原作者或來源網站所有。以下連結可查閱原始出處及授權說明。</p>
  <p>${anchor('https://www.visit-hokkaido.jp/lsc/upfile/courseDetail/0000/0496/496_1_l.jpg','四季彩之丘封面','link')} · ${anchor('https://www.visit-hokkaido.jp/lsc/upfile/courseDetail/0000/0399/399_1_l.jpg','美瑛冬季封面','link')} © HOKKAIDO LOVE!</p>
  ${PLACES.map(p=>`<div class="source">${anchor(p.url,esc(p.name),'link')}${anchor(p.source,esc(p.credit)+icon('ExternalLink',14))}</div>`).join('')}<p class="micro">${anchor('assets/lucide-LICENSE.txt','Lucide','link')} · ${anchor('assets/leaflet-LICENSE.txt','Leaflet','link')} · ${anchor('https://github.com/dataofjapan/land','Data of Japan','link')} · ${anchor('https://www.openstreetmap.org/copyright','OpenStreetMap','link')}</p>`)
 }
 
 const renderDay=(sc,interactive=true)=>`<section class="daySummary"><div class="summaryTitle"><h3>Day ${sc.index+1}　${showDate(sc.date)}</h3>${interactive?btn('jump','編輯這天','link',sc.index):''}</div>
-${sc.rows.length?sc.rows.map(r=>`${r.travel?'<div class="transit">'+anchor(routeMap(r.prev,r.p,trip.mode==='drive'),icon('Route',14)+'約 '+duration(r.travel)+' · 查看路線')+'</div>':''}
+${areaName(sc.rows)?'<div class="dayArea">'+esc(areaName(sc.rows))+'</div>':''}${legSummary(sc)}
+${sc.rows.length?sc.rows.map(r=>`${r.leg?'<div class="transit">'+(r.viaCustom?'由'+esc(r.prev.name)+'直達參考 · ':'')+legAnchor(r)+'</div>':''}
 <div class="summaryStop"><time>${clock(r.start)}<small>${clock(r.end)}</small></time><div>${interactive?btn('jumpEdit',esc(r.name),'stopLink',sc.index+','+r.i):'<b>'+esc(r.name)+'</b>'}
-<small>${r.p?r.p.region+' · ':''}${duration(r.s.len)}${r.p?' · '+feeTxt(r.fee):''}</small>
+<small>${r.p?r.p.region+' · '+r.p.zone+' · ':''}${duration(r.s.len)}${r.p?' · '+feeTxt(r.fee):''}</small>
 ${r.s.note?'<p class="note">'+esc(r.s.note)+'</p>':''}
-${r.p?'<div class="inlineLinks">'+official(r.p)+anchor(placeMap(r.p),'地圖','link')+'</div>':''}</div></div>`).join(''):'<p>自由活動</p>'}
+${r.p?'<div class="inlineLinks">'+official(r.p)+anchor(placeMap(r.p),'地圖','link')+anchor(r.p.google.source,'Google 原評','link')+'</div>':''}</div></div>`).join(''):'<p>自由活動</p>'}
 ${interactive?notices(sc):sc.alerts.map(a=>'<p class="note">'+(a.level==='warn'?'提醒　':'建議　')+esc(a.text)+(a.link?' '+anchor(a.link,'交通資訊','link'):'')+'</p>').join('')}
-</section>;`
+</section>`;
 function report(live){
  const days=trip.days.map((_,i)=>schedule(trip,i)),entries=days.flatMap(d=>d.rows),cost=days.reduce((s,d)=>s+d.cost,0),unknown=days.reduce((s,d)=>s+d.unknown,0);
  const keys=[...new Set(['jr','jrinfo',...entries.flatMap(r=>relevant(r.p))])];
- return `<div class="report"><h2>${esc(trip.name)}</h2><p>${dateRange(trip)}　·　${trip.days.length} 天　·　${entries.length} 站</p><div class="cost">每位成人景點門票小計　<b>${yen(cost)}</b></div><p class="micro">${unknown?'有 '+unknown+' 個景點待查價。':''}不包括食宿、交通或自訂項目。移動時間按${trip.mode==='drive'?'自駕':'公共交通'}估算，自訂項目請自行預留交通時間。所有時間為日本時間，請向官方核實開放安排、票價及班次。</p></div>
+ return `<div class="report"><h2>${esc(trip.name)}</h2><p>${dateRange(trip)}　·　${trip.days.length} 天　·　${entries.length} 站</p><div class="cost">每位成人景點門票小計　<b>${yen(cost)}</b></div><p class="micro">${unknown?'有 '+unknown+' 個景點待查價。':''}不包括食宿、交通或自訂項目。移動時間按${trip.mode==='drive'?'自駕':'公共交通'}估算，自訂項目請自行預留交通時間。${travelNote}時間為日本時間。路線 © ${anchor('https://www.openstreetmap.org/copyright','OpenStreetMap contributors','link')} / OSRM。</p></div>
  ${days.map(sc=>renderDay(sc,live)).join('')}<h3 class="subhead">交通與預約</h3>${keys.map(ticketCard).join('')}`
 }
 function overview(){
@@ -228,7 +345,7 @@ function exportMenu(){
  openModal('export','匯出行程表',`<div class="report"><h3>${esc(trip.name)}</h3><p>${dateRange(trip)} · ${trip.days.length} 天</p></div>
  ${[['html','FileText','下載網頁行程表','含每日時間、備註、交通與官方連結，可轉發給同行旅伴。'],['print','Printer','列印或儲存 PDF','在列印選單選擇「儲存為 PDF」。'],['ical','CalendarPlus','加入手機行事曆','下載 .ics 檔案，匯入 Apple 或 Google 日曆。'],['copy','Copy','複製文字行程','精簡時間表，方便貼到 WhatsApp。']].map(([k,ic,n,d])=>btn(k,icon(ic,22)+'<span><b>'+n+'</b><small>'+d+'</small></span>','exportOption')).join('')}`,btn('overview','查看行程表','outline'))
 }
-const exportCSS=`body{font:16px/1.55 system-ui,sans-serif;color:#1c3040;max-width:740px;margin:24px auto;padding:0 16px}svg{width:15px;height:15px;vertical-align:middle;margin-right:4px}h2,h3,b{color:#103844}h2,p,h3{margin:6px 0}.report{background:#e8f8f5;padding:18px;border-radius:13px}.daySummary{margin-top:24px;border-top:1px solid #bfcfcb;padding-top:12px}.summaryStop{display:flex;padding:10px 0;break-inside:avoid}.summaryStop time{flex:0 0 80px;color:#087f72;font-weight:bold}small,.micro{display:block;font-size:14px;color:#4c6469}.ext{color:#077467;font-size:14px;margin-right:15px;text-decoration:none}.ticketCard{display:flex;gap:10px;align-items:center;padding:10px 0}.transit{margin-left:80px}.note{white-space:pre-wrap;font-size:14px;background:#fff6e5;padding:8px}.cost{margin:8px 0}.summaryStop,.report,.note{overflow-wrap:anywhere}@media print{.summaryStop,.ticketCard,.note,h3{break-inside:avoid}h3{break-after:avoid}}`;
+const exportCSS=`.legTotal,.dayArea{color:#126b63;font-size:14px;font-weight:600}.legTotal{margin-bottom:8px}body{font:16px/1.55 system-ui,sans-serif;color:#1c3040;max-width:740px;margin:24px auto;padding:0 16px}svg{width:15px;height:15px;vertical-align:middle;margin-right:4px}h2,h3,b{color:#103844}h2,p,h3{margin:6px 0}.report{background:#e8f8f5;padding:18px;border-radius:13px}.daySummary{margin-top:24px;border-top:1px solid #bfcfcb;padding-top:12px}.summaryStop{display:flex;padding:10px 0;break-inside:avoid}.summaryStop time{flex:0 0 80px;color:#087f72;font-weight:bold}small,.micro{display:block;font-size:14px;color:#4c6469}.ext{color:#077467;font-size:14px;margin-right:15px;text-decoration:none}.ticketCard{display:flex;gap:10px;align-items:center;padding:10px 0}.transit{margin-left:80px}.note{white-space:pre-wrap;font-size:14px;background:#fff6e5;padding:8px}.cost{margin:8px 0}.summaryStop,.report,.note{overflow-wrap:anywhere}@media print{.summaryStop,.ticketCard,.note,h3{break-inside:avoid}h3{break-after:avoid}}`;
 function download(ext,txt,mime){
  const blob=new Blob([txt],{type:mime+';charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');
  a.href=url;a.download=trip.name.replace(/[^\p{L}\p{N}_-]/gu,'_')+'.'+ext;
@@ -236,7 +353,7 @@ function download(ext,txt,mime){
 }
 function textTrip(){
  return [trip.name+'　'+dateRange(trip),...trip.days.map((_,i)=>{const sc=schedule(trip,i);
- return 'Day '+(i+1)+'　'+showDate(sc.date)+'\n'+(sc.rows.map(r=>clock(r.start)+'–'+clock(r.end)+'　'+r.name+(r.s.note?'（'+r.s.note+'）':'')).join('\n')||'自由活動')
+ return 'Day '+(i+1)+'　'+showDate(sc.date)+'\n'+(sc.rows.map(r=>(r.leg?'　↳ '+(r.viaCustom?'直達參考 ':'')+legLine(r.leg)+'\n':'')+clock(r.start)+'–'+clock(r.end)+'　'+r.name+(r.s.note?'（'+r.s.note+'）':'')).join('\n')||'自由活動')
  })].join('\n\n')+'\n\n日本時間 · 車程為估算｜旅日和'
 }
 async function copyTrip(){
@@ -248,7 +365,7 @@ function ical(){
  const clean=x=>String(x).replaceAll('\\','\\\\').replaceAll(';','\\;').replaceAll(',','\\,').replace(/\r?\n/g,'\\n');
  for(let n=0;n<trip.days.length;n++){
  const sc=schedule(trip,n),time=m=>iso(new Date(Date.parse(sc.date+'T00:00:00+09:00')+m*60000));
- sc.rows.forEach(r=>rows.push('BEGIN:VEVENT','UID:'+trip.key+'-'+n+'-'+r.i+'@tabibiyori','DTSTAMP:'+iso(new Date()),'DTSTART:'+time(r.start),'DTEND:'+time(r.end),'SUMMARY:'+clean(r.name),'DESCRIPTION:'+clean(r.s.note+(r.p?' '+r.p.url:'')),...(r.p?['LOCATION:'+clean(r.p.region+' '+r.name)]:[]),'END:VEVENT'))
+ sc.rows.forEach(r=>rows.push('BEGIN:VEVENT','UID:'+trip.key+'-'+n+'-'+r.i+'@tabibiyori','DTSTAMP:'+iso(new Date()),'DTSTART:'+time(r.start),'DTEND:'+time(r.end),'SUMMARY:'+clean(r.name),'DESCRIPTION:'+clean((r.leg?(r.viaCustom?'直達參考 ':'')+legLine(r.leg)+'\n':'')+r.s.note+(r.p?' '+r.p.url:'')),...(r.p?['LOCATION:'+clean(r.p.region+' '+r.name)]:[]),'END:VEVENT'))
  }
  if(rows.length===4){openModal('empty','尚未安排行程','<p>請先加入景點或自訂行程，才可匯出日曆。</p>',btn('close','返回','solid'));return}
  rows.push('END:VCALENDAR');const bytes=new TextEncoder();
@@ -268,16 +385,19 @@ async function loadMap(){
  map.createPane('base');map.getPane('base').style.zIndex=405;map.getPane('base').style.pointerEvents='none';
  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{pane:'base',attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',maxZoom:18}).addTo(map);
  pins=L.layerGroup().addTo(map);map.on('zoomend',()=>drawMarkers(matches()));
- const arr=matches();map.fitBounds(arr.map(p=>[p.lat,p.lng]),{padding:[48,48],maxZoom:14});drawMarkers(arr)
+ const arr=matches();map.fitBounds((zone==='near'?[nearOrigin(),...arr]:arr).map(p=>[p.lat,p.lng]),{padding:[48,48],maxZoom:14});drawMarkers(arr)
  }catch{if(target.isConnected)target.innerHTML='<div class="empty">地圖未能載入，請使用下方景點列表。</div>'}
  if(target.isConnected)mapList(matches())
 }
 function mapList(arr){
  if(!$('#mapList'))return;
- $('#mapList').innerHTML=arr.map(p=>`<div class="maprow">${btn('focus',photo(p)+'<span><b>'+p.name+'</b><small>'+p.region+' · '+duration(p.mins)+'</small></span>','',p.id)}${btn('detail','詳情','link',p.id)}${addButton(p)}</div>`).join('')
+ $('#mapList').innerHTML=arr.map(p=>`<div class="maprow">${btn('focus',photo(p)+'<span><b>'+p.name+'</b><small>'+p.region+' · '+p.zone+' · '+(zone==='near'?legLine(journey(nearOrigin(),p,trip.mode)):duration(p.mins))+'</small></span>','',p.id)}${btn('detail','詳情','link',p.id)}${addButton(p)}</div>`).join('')
 }
 function drawMarkers(arr){
  if(!map||!pins)return;pins.clearLayers();
+ if(zone==='near'){
+  const base=nearOrigin();L.circleMarker([base.lat,base.lng],{radius:9,fillColor:'#d05f16',weight:3,fillOpacity:1,color:'#fff'}).addTo(pins).bindTooltip('起點 · '+esc(base.name));
+ }
  const groups=[];
  for(const p of arr){
  const pt=map.latLngToLayerPoint([p.lat,p.lng]);
@@ -305,9 +425,13 @@ function handle(a,id,el){
  case 'clear':if(id==='region')region=$('#region').value='';else if(id==='query')query=$('#query').value='';else delete filter[id];renderResults();break;
  case 'filter':filterDialog();break;
  case 'filterReset':filter={};close();renderResults();break;
+ case 'zone':chooseArea(id);break;
+ case 'around':showNearby(id);break;
+ case 'tripMode':if(trip.mode!==id){snapshot();trip.mode=id;change()}dayInfo('dayRoute');break;
  case 'cat':cat=id;renderResults();break;
  case 'heart':toggleFav(id);break;
  case 'detail':detail(id);break;
+ case 'review':detail(id);dialog.querySelector('.reviewPanel').scrollIntoView({block:'start'});break;
  case 'add':add(id);break;
  case 'remove':snapshot();d.stops.splice(n,1);close();change('已移除行程');break;
  case 'day':activate(n);break;
@@ -347,7 +471,9 @@ document.addEventListener('click',ev=>{
 dialog.addEventListener('cancel',ev=>{ev.preventDefault();close()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!dialog.open)document.body.classList.remove('drawer')});
 document.addEventListener('change',e=>{
- if(e.target.id==='region'){region=e.target.value;renderResults()}
+ if(e.target.id==='region'||e.target.id==='citySelect'){region=e.target.value;$('#region').value=region;renderResults()}
+ if(e.target.id==='nearFrom'){nearId=e.target.value;renderResults()}
+ if(e.target.id==='radius'){radius=+e.target.value;renderResults()}
  if(e.target.id==='detailDay'){activate(+e.target.value);detail(activeDetail)}
  if(e.target.name==='day'&&$('#form [name=position]'))$('#form [name=position]').disabled=+e.target.value!==day
 });

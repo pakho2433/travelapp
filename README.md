@@ -40,3 +40,11 @@ node tests/planner.cjs
 ```
 
 地圖及圖示採用 [Leaflet](assets/leaflet-LICENSE.txt)、[Lucide](assets/lucide-LICENSE.txt)、[Data of Japan](https://github.com/dataofjapan/land) 及 [OpenStreetMap](https://www.openstreetmap.org/copyright)。
+
+## 地區、路線及評論
+
+- 在探索頁以「市區」或「郊區」瀏覽各地區的景點。這是方便安排行程的分類。「鄰近景點」按目前的交通方式，由當日最後一個景點或指定起點計算，可調整距離範圍。
+- 「路線」可比較兩種主要交通方式。切換後整趟旅程會重新排程。兩個景點之間如有自訂項目，仍會顯示兩站直達估算，但不會自動將該段時間再加至自訂安排。
+- 36 個景點之間的 1,260 個方向組合使用 OSRM 路網資料。ROUTES 的值依次為道路米數、秒數，部分短程另有步行米數及秒數。路網資料 © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)，依 ODbL 提供。路徑由 [OSRM](https://project-osrm.org/) 計算。園區內的直線距離另有標示。
+- 公共交通時間按地區、道路時間及轉乘預留估算。公里數是道路參考距離。點選路線可查 Google 地圖，出發前仍須核對實際營運和班次。
+- 2026 年 12 月從 Wanderlog 收錄的 Google 地圖評價中，為各景點選取一則與規劃相關的評論。分數和評價數量不會即時更新。每項附原評連結及收錄頁，並列明有關設施、作者、評論日期、原文短摘和中文摘要。挑選以實用性為準，並非 Google 的排序。

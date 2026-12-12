@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>旅日和 ｜ 北海道自由行規劃</title>
-<meta name="description" content="自由配搭北海道景點，規劃每日路線、查看交通和門票，匯出個人行程表。">
+<meta name="description" content="自由配搭北海道景點，按地區規劃每日路線、比較景點距離和交通時間、查看 Google 評價及門票，匯出個人行程表。">
 <meta name="theme-color" content="#007e74">
 <link rel="icon" href="mark.svg"><link rel="preload" as="image" href="photos/cover11.jpg">
-<link rel="stylesheet" href="assets/leaflet.css"><link rel="stylesheet" href="style.css">
-<script defer src="places.js"></script><script defer src="icons.js"></script><script defer src="planner.js"></script><script defer src="app.js"></script>
+<link rel="stylesheet" href="assets/leaflet.css"><link rel="stylesheet" href="style.css?v=2.1">
+<script defer src="places.js?v=2.1"></script><script defer src="icons.js"></script><script defer src="planner.js?v=2.1"></script><script defer src="app.js?v=2.1"></script>
 </head>
 <body>
 <header><div class="wrap nav">
@@ -33,7 +33,7 @@
 <section id="browse" aria-label="探索景點">
 <div class="toolbar"><h2 id="browseTitle">探索景點</h2><span id="count" aria-live="polite"></span><div class="spacer"></div>
 <button data-act="filter" class="filter"><i data-i="SlidersHorizontal"></i>篩選</button><div id="modes"></div></div>
-<div id="cats"></div><div id="activeFilters"></div>
+<div id="areaNav"></div><div id="cats"></div><div id="activeFilters"></div>
 <div id="results"></div></section>
 <div class="scrim" data-act="drawerClose"></div><aside id="plan" aria-label="每日行程"></aside>
 </main>

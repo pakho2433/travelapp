@@ -25,3 +25,158 @@ dialog{border:0;width:min(510px,94vw);max-width:none;border-radius:20px;max-heig
 @media(max-width:900px){.panelActions{bottom:calc(-22px - env(safe-area-inset-bottom));padding-bottom:calc(17px + env(safe-area-inset-bottom));margin-bottom:calc(-17px - env(safe-area-inset-bottom))}.tabs button{min-width:54px}}
 @media(max-width:600px){#toast{gap:6px;font-size:.83rem;flex-wrap:wrap;padding:11px 13px}#toast .link{font-size:.8rem}.detailFacts div:last-child{padding-left:10px}.tabs button{min-width:52px}}
 @media(max-width:600px){#cats{margin-inline:-4.347%;padding-inline:4.347%}.cardtitle span{font-size:.78rem}} 
+/* Discover by area and continue from the last stop */
+.areaMenu,.areaTabs,.around>div,.around p,.cityResults>h3,.travelSwitch,.reviewHead,.byline,.nearbyHead,.routeFooter,.legTotal,.areaTag,.cardHeading,.cardmeta,.rating,.visitLen{display:flex;align-items:center}
+.areaMenu{justify-content:space-between;gap:12px;margin:16px 0 13px}
+.areaTabs,.travelSwitch{padding:4px;background:#e8eef1;border-radius:12px;gap:3px}
+.areaTabs button,.travelSwitch button{border-radius:9px;min-height:34px;padding:5px clamp(10px,1.2vw,21px);font-size:.9rem;gap:6px;white-space:nowrap;color:#435966}
+.areaTabs .active,.travelSwitch .active{background:white;box-shadow:0 1px 4px #182c421a;color:var(--dark);font-weight:700}
+.areaTabs button:hover,.travelSwitch button:hover{color:var(--primary)}
+.smallSelect{min-width:0}
+.smallSelect select{color:#314d5a;min-height:39px;padding:7px 34px 7px 13px;font-size:.9rem;cursor:pointer}
+.areaMenu .smallSelect{min-width:120px}
+#cats{margin-top:12px;margin-bottom:18px}
+.around{padding:14px 16px 11px;border-radius:12px;background:var(--tint);border:1px solid #d1ebe6;margin:2px 0 15px;color:var(--dark)}
+.around>div{gap:10px;font-size:.9rem}
+.around .smallSelect:first-of-type{flex:1}
+.around p{margin:8px 0 0;gap:6px;font-size:.84rem}
+.fields [hidden]{display:none!important}
+.cityResults+.cityResults{margin-top:28px}
+.cityResults>h3{gap:7px;margin:0 0 12px;font-size:1.1rem}
+.cityResults>h3 .icon{color:var(--primary)}
+.cityResults>h3 small{margin-left:5px}
+.cardphoto{position:relative}
+.cardphoto:after{content:'';position:absolute;inset:45% 0 0;background:linear-gradient(transparent,#10263199)}
+.areaTag{position:absolute;bottom:10px;left:13px;z-index:1;color:white;font-size:.84rem;font-weight:550;gap:4px;text-shadow:0 1px 3px #0007}
+.cardtext{display:block;padding:11px 14px 15px}
+.cardHeading{gap:6px;justify-content:space-between}
+.cardHeading button:first-child{font-size:1.04rem;text-align:left;font-weight:700;min-height:35px;overflow-wrap:anywhere}
+.cardtext .add{position:static;width:33px;height:33px;border-radius:10px}
+.cardinfo{width:100%;display:block;text-align:left;font-weight:400}
+.cardmeta{flex-wrap:wrap;gap:3px 8px;justify-content:space-between;margin:6px 0 8px;line-height:1.45}
+.rating,.visitLen{gap:4px;white-space:nowrap;color:#576b79;font-size:.8rem}
+.rating small{font-size:.77rem;color:#576b79}
+.rating strong{font-size:.87rem;color:var(--ink)}
+.rating svg,.reviewScore svg:first-child{color:#e9971a}
+.intro{display:-webkit-box;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-height:1.55;color:#435764;font-size:.89rem}
+.scope{display:block;font-size:.75rem;color:#5f707b;margin-top:6px;line-height:1.45}
+.legChip{width:100%;justify-content:flex-start;text-align:left;line-height:1.55;font-size:.83rem;font-weight:600;padding:9px 0 0;margin-top:10px;border-top:1px solid var(--edge);color:var(--dark)}
+.legChip .icon:last-child{margin-left:auto}
+.detailLine{flex-wrap:wrap;gap:6px}
+.reviewPanel{background:#f3f7f8;padding:17px 18px;border:1px solid #e2eaed;border-radius:14px;margin:15px 0 22px}
+.reviewHead,.byline,.nearbyHead,.routeFooter{justify-content:space-between;gap:8px}
+.reviewHead h3,.nearbyHead h3{font-size:1.04rem}
+.reviewHead span{font-size:.87rem;display:block;margin-top:3px}
+.reviewScore{white-space:nowrap;gap:5px;font-size:.86rem}
+.reviewScore b{font-size:1.2rem}
+.reviewCount,.reviewCount a,.byline,.byline a,.reviewPanel>small{font-size:.79rem;line-height:1.6}
+.reviewCount,.byline,.reviewPanel>small{color:#566978}
+.reviewCount{margin-top:6px}
+.reviewText{background:white;border:1px solid #e5ecef;border-radius:10px;margin:12px 0 8px;padding:14px;font-size:.93rem}
+.reviewText strong{color:var(--dark);font-weight:650;font-size:.88rem}
+.reviewText p{margin:5px 0 10px}
+.reviewText blockquote{margin:0 0 12px;color:#425b6a;font-size:.93rem;line-height:1.55;padding-left:10px;border-left:3px solid #b0dcd5}
+.byline{flex-wrap:wrap}
+.nearbyHead{margin-bottom:6px}
+.nearbyRow{display:flex;width:100%;padding:11px 0;gap:13px;text-align:left;justify-content:flex-start;border-bottom:1px solid var(--edge)}
+.nearbyRow img{width:57px;height:49px;flex:none;border-radius:8px}
+.nearbyRow>span{flex:1}
+.nearbyRow small{display:block;margin-top:3px}
+.nearbyRow:last-child{border:0}
+.dayBar{gap:8px}
+.dayBar>span{text-align:right}
+.dayBar .starttime,.routeFooter button{flex:none}
+.legBar{border-left:2px dotted #b6d4d3;padding:4px 0 4px 13px;margin:-6px 0 -6px 51px}
+.legBar>span{font-size:.76rem;color:#626f78;display:block}
+.legLink,.transit a{font-size:.8rem;font-weight:550;line-height:1.5;padding:4px 0;color:var(--dark);justify-content:flex-start;gap:5px;max-width:100%}
+.legLink:hover,.transit a:hover,.legChip:hover{text-decoration:underline}
+.legLink .icon:last-child{color:#598885}
+.routeFooter{flex-wrap:wrap;justify-content:flex-end;margin:6px 0 11px}
+.routeFooter button{font-size:.82rem}
+.legTotal,.dayArea{color:#465e6a;gap:5px;font-size:.87rem;font-weight:550;line-height:1.55}
+.routeFooter .legTotal{margin-right:auto;font-size:.8rem}
+.travelSwitch{margin-bottom:14px}
+.travelSwitch button{flex:1}
+.travelSwitch+.legTotal{margin-bottom:10px;color:var(--dark);font-size:.98rem}
+.routeCard{padding:15px 0;border-top:1px solid var(--edge)}
+.routeCard h3{font-size:.97rem;margin-bottom:8px}
+.routeChoice{display:flex;justify-content:flex-start;color:#4a606e;padding:10px 12px;border-radius:8px;font-size:.92rem;gap:10px;line-height:1.45}
+.routeChoice .icon:last-child{margin-left:auto}
+.routeChoice.picked,.routeChoice:hover,.transit a{color:var(--dark);background:var(--tint)}
+.transit a{padding:5px 9px}
+.daySummary .legTotal{margin-top:5px}
+.dayArea{font-weight:600;color:var(--dark)}
+@media(max-width:1280px){.cardtext{padding:10px 11px 14px}.rating,.visitLen{gap:3px}.cardHeading button:first-child{font-size:.97rem}.cardmeta{gap:3px 6px}}
+@media(max-width:640px){
+ .areaMenu{gap:7px;margin:12px 0 10px}
+ .areaTabs{padding:3px;gap:0;flex:1}
+ .areaTabs button{min-height:33px;font-size:.83rem;flex:1;padding:4px 7px}
+ .areaTabs button:last-child{flex:1.65}
+ .areaTabs button svg{display:none}
+ .smallSelect select{padding:6px 21px 6px 9px;min-height:38px;font-size:.85rem}
+ .areaMenu .smallSelect{min-width:0;width:96px}
+ .around{padding:11px}
+ .around>div{gap:7px}
+ .around p{font-size:.8rem}
+ #cats{margin-top:9px;margin-bottom:14px}
+ .cardtext{padding:8px 10px 13px}
+ .cardHeading{gap:4px}
+ .cardHeading button:first-child{font-size:.94rem;min-height:31px}
+ .cardtext .add{height:30px;width:30px;border-radius:9px}
+ .cardmeta{margin:4px 0 7px;gap:3px}
+ .rating,.rating small,.visitLen{font-size:.75rem;gap:4px}
+ .rating strong{font-size:.8rem}
+ .intro{font-size:.83rem;-webkit-line-clamp:3}
+ .areaTag{bottom:8px;left:9px;font-size:.76rem}
+ .legChip{font-size:.78rem;gap:5px}
+ .legChip svg:last-child{display:none}
+ .reviewPanel{padding:13px}
+ .reviewText{padding:12px}
+ .detailLine{font-size:.86rem}
+ .transit{margin-left:58px}
+ .transit a{padding-inline:6px;gap:4px}
+ .routeChoice{font-size:.86rem;padding:10px 8px;gap:7px}
+ .routeFooter{gap:5px}
+ .cityResults+.cityResults{margin-top:21px}
+}
+@media(max-width:365px){
+ .areaTabs button{font-size:.79rem;padding:5px}
+ .areaMenu .smallSelect{width:84px}
+ .smallSelect select{font-size:.8rem;padding-left:6px}
+ .cardtext{padding-inline:8px}
+ .cardHeading button:first-child{font-size:.9rem}
+ .rating small{font-size:.72rem}
+ .legBar{margin-left:38px;padding-left:8px}
+ .reviewHead{align-items:flex-start;flex-wrap:wrap}
+}
+@media print{
+ .legTotal,.dayArea,.transit{break-after:avoid}
+ .daySummary .legTotal{margin-bottom:6px}
+}
+.reviewJump{min-height:23px;justify-content:flex-start}
+.reviewJump:hover small{text-decoration:underline;color:var(--primary)}
+.reviewPanel{scroll-margin-top:14px}
+@media(max-width:640px){.reviewJump{min-height:26px}.around>div>span{white-space:nowrap}.areaMenu .smallSelect{flex:none}}
+.collected{white-space:nowrap}
+@media(max-width:385px){
+ .mobilebar .solid,.mobilebar .solid span{white-space:nowrap}
+ .mobilebar .solid{font-size:.85rem;padding-inline:7px;gap:6px}
+ .mobilebar{gap:7px}
+ .mobilefav{padding-inline:2px;gap:4px}
+ .rating .unit{display:none}
+ .rating{gap:3px}
+ .rating small{font-size:.72rem}
+}
+@media(max-width:345px){
+ body{min-width:0}
+ .mobilebar .solid svg:first-child{display:none}
+ .mobilebar .solid span{padding-inline:5px}
+ .rating small{font-size:.7rem}
+ .rating{gap:2px}
+ .rating .icon{width:12px}
+ .titleline{gap:5px}.trail{width:55px}
+ .areaMenu{gap:5px}
+ .areaTabs button{font-size:.77rem;padding-inline:4px}
+ .areaMenu .smallSelect{width:82px}
+ .reviewCount a{font-size:.75rem}
+}
