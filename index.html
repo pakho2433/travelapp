@@ -1,107 +1,44 @@
 <!doctype html>
-<html lang="zh-Hant">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Travel Globe / 我的旅行地球儀</title>
-    <link rel="stylesheet" href="./styles.css" />
-  </head>
-  <body>
-    <main class="app-shell">
-      <section class="hero-card">
-        <div>
-          <p class="eyebrow">Travel Globe</p>
-          <h1>我的旅行地球儀</h1>
-          <p class="subtitle">在 3D 地球上記錄你去過的地方，用圖釘保存城市、國家、日期和旅行回憶。</p>
-        </div>
-
-        <div class="stats-row">
-          <div class="stat-card">
-            <span id="placeCount">0</span>
-            <small>已去過地方</small>
-          </div>
-          <div class="stat-card">
-            <span id="countryCount">0</span>
-            <small>國家 / 地區</small>
-          </div>
-        </div>
-      </section>
-
-      <section class="main-grid">
-        <section class="globe-card">
-          <div class="card-header">
-            <div>
-              <h2>3D Travel Globe</h2>
-              <p>拖動旋轉・滾輪縮放・點擊圖釘</p>
-            </div>
-            <button id="resetButton" class="small-button" type="button">重設示例</button>
-          </div>
-          <div id="globeContainer" class="globe-container"></div>
-        </section>
-
-        <aside class="side-panel">
-          <section class="glass-card selected-card">
-            <div class="section-title">
-              <p>Selected Memory</p>
-              <h2>旅行詳情</h2>
-            </div>
-            <div id="detailPanel" class="detail-panel empty">
-              <p>請點擊地球上的圖釘，或在列表選擇一個地點。</p>
-            </div>
-          </section>
-
-          <section class="glass-card">
-            <div class="section-title">
-              <p>Add New Place</p>
-              <h2>新增旅行記錄</h2>
-            </div>
-
-            <form id="placeForm" class="place-form">
-              <div class="form-grid">
-                <label>地點名稱
-                  <input id="placeName" required placeholder="例：Seoul Tower" />
-                </label>
-                <label>國家 / 地區
-                  <input id="country" required placeholder="例：South Korea" />
-                </label>
-                <label>城市
-                  <input id="city" required placeholder="例：Seoul" />
-                </label>
-                <label>到訪日期
-                  <input id="date" type="date" />
-                </label>
-                <label>Latitude
-                  <input id="latitude" type="number" step="any" required placeholder="37.5665" />
-                </label>
-                <label>Longitude
-                  <input id="longitude" type="number" step="any" required placeholder="126.9780" />
-                </label>
-              </div>
-
-              <label>照片網址，可選
-                <input id="photoUrl" placeholder="https://..." />
-              </label>
-
-              <label>備註
-                <textarea id="note" rows="3" placeholder="寫低這次旅行的回憶、景點或感受..."></textarea>
-              </label>
-
-              <p id="formError" class="form-error" hidden></p>
-              <button class="primary-button" type="submit">新增到地球儀</button>
-            </form>
-          </section>
-
-          <section class="glass-card">
-            <div class="section-title">
-              <p>Visited Places</p>
-              <h2>所有去過的地方</h2>
-            </div>
-            <div id="placeList" class="place-list"></div>
-          </section>
-        </aside>
-      </section>
-    </main>
-
-    <script type="module" src="./app.js"></script>
-  </body>
-</html>
+<html lang="zh-Hant-HK">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>旅日和 ｜ 北海道自由行規劃</title>
+<meta name="description" content="自由配搭北海道景點，規劃每日路線、查看交通和門票，匯出個人行程表。">
+<meta name="theme-color" content="#007e74">
+<link rel="icon" href="mark.svg"><link rel="preload" as="image" href="photos/cover11.jpg">
+<link rel="stylesheet" href="assets/leaflet.css"><link rel="stylesheet" href="style.css">
+<script defer src="places.js"></script><script defer src="icons.js"></script><script defer src="planner.js"></script><script defer src="app.js"></script>
+</head>
+<body>
+<header><div class="wrap nav">
+<button class="brand" data-act="home" aria-label="旅日和首頁"><img src="mark.svg" alt=""><b>旅日和</b><span>試行版</span></button>
+<nav id="nav"></nav>
+<div class="navtools"><button data-act="tickets" class="ticketNav" aria-label="票券與交通"><i data-i="Ticket"></i><span>票券與交通</span></button>
+<button data-act="new" class="solid new"><i data-i="Plus"></i>新增旅程</button>
+<button data-act="menu" class="mobilemenu" aria-label="主選單"><i data-i="Menu"></i></button></div>
+</div></header>
+<section class="hero" id="hero" aria-label="北海道風景">
+<div class="wrap heroInner">
+<div class="titleline"><h1 id="title">北海道自由行</h1>
+<svg class="trail" viewBox="0 0 156 64" fill="none" aria-hidden="true"><path d="M3 47Q29 56 56 36C83 17 52 5 50 27S85 60 122 24" stroke="white" stroke-width="1.8" stroke-dasharray="5 5" stroke-linecap="round"/><path fill="#fff" d="M125 18l8-5-1-12 3-1 6 10 9-5q8-2 3 4l-10 7 2 13-3 2-7-12-8 3-1 5-2 1-1-6-5-4 2-1Z"/></svg></div>
+<p>自由配搭景點，規劃專屬你的北海道之旅</p>
+<form id="search" role="search">
+<label class="region"><i data-i="MapPin"></i><select id="region" aria-label="選擇地區"><option value="">全部地區</option></select><i data-i="ChevronDown"></i></label>
+<input id="query" type="search" autocomplete="off" placeholder="搜尋景點、城市或活動" aria-label="搜尋景點、城市或活動">
+<button class="solid searchbtn" aria-label="搜尋"><i data-i="Search"></i></button></form>
+<div class="slides"><span><i data-i="MapPin"></i><span id="caption">美瑛・四季彩之丘</span></span>
+<button aria-label="上一張風景" data-act="prev"><i data-i="ChevronLeft"></i></button><button aria-label="下一張風景" data-act="next"><i data-i="ChevronRight"></i></button></div>
+</div></section>
+<main class="wrap">
+<section id="browse" aria-label="探索景點">
+<div class="toolbar"><h2 id="browseTitle">探索景點</h2><span id="count" aria-live="polite"></span><div class="spacer"></div>
+<button data-act="filter" class="filter"><i data-i="SlidersHorizontal"></i>篩選</button><div id="modes"></div></div>
+<div id="cats"></div><div id="activeFilters"></div>
+<div id="results"></div></section>
+<div class="scrim" data-act="drawerClose"></div><aside id="plan" aria-label="每日行程"></aside>
+</main>
+<footer class="wrap"><button class="footbrand" data-act="home"><img src="mark.svg" width="28" alt="">旅日和</button><span id="storeNote">行程及收藏自動儲存在此瀏覽器</span><button data-act="sources">資料與圖片來源</button></footer>
+<div class="mobilebar" id="mobilebar"></div>
+<dialog id="dialog"></dialog><div id="toast" role="status"></div>
+<div id="printView"></div>
+</body></html>
