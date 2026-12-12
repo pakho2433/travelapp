@@ -28,7 +28,7 @@ jobs:
       - name: Checkout Hokkaido planner
         uses: actions/checkout@v4
         with:
-          ref: 7f69e81f00568ca4cf13aafeec0e92bd8022f5f8 # hokkaido
+          ref: 880f3d8e4211e3d2bf5e3a861196c679a05f7bbe # hokkaido
           path: hokkaido-source
           persist-credentials: false
 
