@@ -66,17 +66,20 @@ function journey(a,b,mode='transit'){
  const [meters,seconds,onFoot,footSec]=road||[direct,Math.round(direct*.115)];
  const drive=mode==='drive',same=a.region===b.region;
  const round=x=>Math.ceil(x/5)*5;
+ if((a.base||b.base)&&direct<30)return {kind:'walking',name:'同區步行',minutes:5,meters:direct,basis:'直線'};
+ if(['hanamaru','stellar'].includes(a.id)&&['hanamaru','stellar'].includes(b.id))return {kind:'walking',name:'商場內步行',minutes:5,meters:direct,basis:'直線'};
+ if(['royce','eibisoba','b_cts'].includes(a.id)&&['royce','eibisoba','b_cts'].includes(b.id))return {kind:'walking',name:'航廈內步行',minutes:10,meters:direct,basis:'直線'};
  if(same&&a.region==='星野'){
    return {kind:'resort',name:'園內接駁／步行',meters:direct,minutes:25,basis:'直線'};
  }
- if(!drive&&onFoot){
+ if((!drive||direct<180)&&onFoot!=null){
    return {kind:'walking',name:'步行',meters:onFoot,minutes:Math.max(5,round(footSec/60)),basis:'步行'};
  }
  const basis=road?'道路':'直線';
  if(drive)return {kind:'driving',name:'自駕',meters,minutes:Math.max(5,round(seconds/60+5)),basis};
  const regionPair=!same&&regionalTimes.find(([x,y])=>(x===a.region&&y===b.region)||(y===a.region&&x===b.region));
  const remote=[a,b].some(p=>p.zone==='郊區');
- const longBus=[a,b].some(p=>p.id==='gateaux');
+ const longBus=[a,b].some(p=>['gateaux','b_barato'].includes(p.id));
  const railTime=regionPair?regionPair[2]:0;
  const local=(seconds/60)*1.35+(remote?21:15);
  const cross=railTime?Math.max(railTime,seconds/60*.85+20):Math.max(60,seconds/60*1.25+40);
@@ -84,7 +87,7 @@ function journey(a,b,mode='transit'){
  return {kind:'transit',name:'公共交通',meters,minutes:round(time),basis};
 }
 const gap=(a,b,mode)=>journey(a,b,mode)?.minutes||0;
-const tripDistance=leg=>(leg.basis==='直線'?'直線 ':leg.kind==='transit'?'道路 ':'')+distanceText(leg.meters);
+const tripDistance=leg=>leg.meters<30?'同一帶':(leg.basis==='直線'?'直線 ':leg.kind==='transit'?'道路 ':'')+distanceText(leg.meters);
 const legLine=leg=>leg.name+'約 '+duration(leg.minutes)+' · '+tripDistance(leg);
 function routeMap(a,b,drive=false){
  const path=journey(a,b,drive?'drive':'transit');
@@ -92,7 +95,7 @@ function routeMap(a,b,drive=false){
  return 'https://www.google.com/maps/dir/?api=1&origin='+a.lat+','+a.lng+'&destination='+b.lat+','+b.lng+'&travelmode='+mode;
 }
 const reviewMap=p=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(p.google.scope||p.name)+'&query_place_id='+encodeURIComponent(p.google.placeId);
-const travelNote='短途按步行路線估算，公共交通旁的公里數為道路距離參考，並非列車里程。星野園內列出直線距離。車程不含即時交通、積雪或實際班次。';
+const travelNote='短途按步行路線估算，公共交通旁的公里數為道路距離參考，並非列車里程。酒店以所選地區的代表位置計算。園內和室內以直線距離作參考。車程不含即時交通、積雪或實際班次。';
 function routeTotals(rows){
  const linked=rows.filter(r=>r.leg);
  return {count:linked.length,meters:linked.reduce((s,r)=>s+r.leg.meters,0),minutes:linked.reduce((s,r)=>s+r.leg.minutes,0),partial:linked.some(r=>r.viaCustom)};
@@ -100,6 +103,44 @@ function routeTotals(rows){
 function nearestTo(base,mode){
  return PLACES.filter(p=>p.id!==base.id).map(p=>({p,leg:journey(base,p,mode)})).sort((a,b)=>a.leg.meters-b.leg.meters)
 }
+
+// Times use the local date in Japan. No personal locations go to a geocoder.
+const baseByID=Object.fromEntries(BASES.map(b=>[b.id,b]));
+const isClock=v=>typeof v==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(v);
+const configured=t=>Boolean(t&&isClock(t.arrive)&&isClock(t.depart)&&baseByID[t.hotel]&&t.days?.length&&(t.days.length>1||mins(t.depart)>mins(t.arrive)));
+const hotelAt=(t,i)=>baseByID[t.days[i]?.hotel]||baseByID[t.hotel]||null;
+const nightsBetween=(d,e)=>Math.round((Date.parse(e)-Date.parse(d))/86400000);
+const isDining=p=>p?.kind==='restaurant';
+const shopping=p=>p?.kind==='mall';
+const isAirport=p=>['b_cts','b_akj','b_hkd'].includes(p?.id);
+const localName=p=>p.base&&p.region!==p.name&&!p.name.includes(p.region)?p.region+'・'+p.name:p.name;
+const timeLabel=m=>m<0?'前一天 '+clock(1440+m):clock(m);
+function endpoint(a,b,mode,viaCustom=false){
+ const leg=journey(a,b,mode);
+ return leg?{prev:a,p:b,leg,name:b.name,viaCustom}:null
+}
+function edges(t,index){
+ const first=index===0,last=index===t.days.length-1,hotel=hotelAt(t,index);
+ const entry=first&&baseByID[t.entry],exit=last&&baseByID[t.exit];
+ const inbound=endpoint(entry,hotel,t.mode),outbound=endpoint(hotel,exit,t.mode);
+ const arr=first&&isClock(t.arrive)?mins(t.arrive):null;
+ const dep=last&&isClock(t.depart)?mins(t.depart):null;
+ const inboundBuffer=entry?Number(t.arrivalBuffer||0):0,leaveBuffer=exit?Number(t.leaveBuffer||0):0;
+ const ready=arr===null?0:arr+inboundBuffer+(inbound?.leg.minutes||0);
+ const limit=dep===null?null:dep-leaveBuffer,leaveBy=limit===null?null:limit-(outbound?.leg.minutes||0);
+ const usual=mins(t.days[index].start),auto=t.days[index].autoStart;
+ const start=auto&&arr!==null?ready:auto&&last&&leaveBy!==null?Math.max(0,Math.min(usual,leaveBy)):Math.max(usual,ready);
+ return {first,last,entry,exit,hotel,inbound,arr,dep,ready,start,limit,leaveBy,inboundBuffer,leaveBuffer}
+}
+function mealShift(p,arrival,len,h){
+ if(!h.breakAt)return arrival;
+ if(arrival<=mins(h.lunchLast)&&arrival+len<=mins(h.breakAt))return arrival;
+ return Math.max(arrival,mins(h.resume))
+}
+function fullRoute(sc){
+ return [sc.inbound,...sc.rows.filter(r=>r.leg),sc.returnLeg].filter(Boolean)
+}
+
 
 function hours(p,date){
  let open=p.open,close=p.close,last=null,closed=false,season='';
@@ -129,26 +170,57 @@ function hours(p,date){
  if(!dated(a,b))season='已列出的開放期為 '+a.replaceAll('-','/')+' 至 '+b.replaceAll('-','/')+'，此日請再向官方確認。';
  if(p.id==='rime'&&dated('2026-12-26','2027-01-19')||p.id==='raft'&&dated('2026-12-23','2027-01-23'))last='15:30';
  }
- return {open,close,last,closed,season}
+ let breakAt=null,lunchLast=null,resume=null;
+ if(['stellar','hanamaru'].includes(p.id)&&['2026-12-31','2027-01-01','2027-02-17'].includes(date))closed=true;
+ if(p.id==='daimaru'){
+   if(date==='2026-12-31')close='17:00';
+   if(['2027-01-01','2027-01-02'].includes(date))closed=true;
+   if(date==='2027-01-03')open='09:30';
+ }
+ if(p.id==='mitsui'){
+   if(date==='2026-12-31')close='19:00';
+   if(['2027-01-01','2027-01-02'].includes(date))open='09:30';
+   if(['2027-01-25','2027-01-26'].includes(date))closed=true;
+ }
+ if(p.id==='cocono'&&md==='01-01')season='元旦部分店舖休息，請先確認心儀店舖。';
+ if(p.id==='daruma'&&(md==='12-31'||md<='01-02'))closed=true;
+ if(p.id==='masa'&&(dayOf(date)==='三'||md==='01-01'))closed=true;
+ if(p.id==='naruto'&&md==='01-01')closed=true;
+ if(['garaku','masa','asahiramen'].includes(p.id)){
+  breakAt=p.id==='masa'?'15:00':'15:30';resume='17:00';
+  lunchLast=p.id==='masa'?'14:30':'15:00';
+ }
+ last=({hotalufood:'21:30',lucky:'20:30',asahiramen:'20:30',masa:'20:30',garaku:'20:30',hanamaru:'21:30',naruto:'20:30',letao:'17:30',eibisoba:'20:30'})[p.id]||last;
+ if(p.id==='hotalufood'&&date==='2027-04-05'){close='16:00';last=null}
+ return {open,close,last,closed,season,breakAt,lunchLast,resume}
+
+
 }
 function schedule(t,index){
  const day=t.days[index],date=dateAdd(t.date,index);
- let prev=null,via=false,end=mins(day.start),cost=0,unknown=0;
+ const bounds=edges(t,index);
+ let prev=bounds.hotel,via=false,end=bounds.start,cost=0,unknown=0;
  const alerts=[],rows=[],add=(text,p,level='warn',link)=>alerts.push({text,p,level,link});
+ if(bounds.ready>=1440)add('預計翌日 '+clock(bounds.ready%1440)+' 才到酒店，建議把首日景點改到第二天。');
  for(const [i,s] of day.stops.entries()){
  const p=byID[s.id],h=p?hours(p,date):{};
  const leg=journey(prev,p,t.mode),viaCustom=Boolean(leg&&via);
  const travel=viaCustom?0:(leg?.minutes||0),arrival=end+travel;
- const start=s.time?mins(s.time):Math.max(arrival,mins(h.open));
+ const earliest=Math.max(arrival,mins(h.open));
+ const start=s.time?mins(s.time):mealShift(p,earliest,s.len,h);
+ if(h.breakAt&&!h.closed){
+  if(s.time&&start<mins(h.resume)&&(start>mins(h.lunchLast)||start+s.len>mins(h.breakAt)))add(p.name+' 午市 '+h.lunchLast+' 截單，晚市 '+h.resume+' 開始，請調整用餐時間。',p);
+  if(!s.time&&start!==earliest)add(p.name+' 有午休，已順延至晚市 '+h.resume+'。',p,'tip');
+ }
  const name=stopName(s),fee=price(p,date);
  end=start+s.len;
- if(start<arrival)add(name+' 的指定時間早於'+(i?'預計抵達時間 ':'當日出發時間 ')+clock(arrival)+'，請調整次序或時間。',p);
+ if(start<arrival)add(name+' 的指定時間早於'+(i||prev?'預計抵達時間 ':'當日出發時間 ')+clock(arrival)+'，請調整次序或時間。',p);
  if(travel>=90)add(prev.name+' 至 '+name+' 預留約 '+duration(travel)+'，請核對交通安排。',p,'warn',routeMap(prev,p,t.mode==='drive'));
  if(end>=1440&&start<1440)add(name+' 的行程延至翌日，建議另選一天。',p);
  if(p){
  if(fee===null)unknown++;else cost+=fee;
- if(h.closed)add(name+' 這天休館或停駛，請改到其他日子。',p);
- else if(h.last&&start>mins(h.last))add(name+' 已過最後入場或登記時間 '+h.last+'。',p);
+ if(h.closed)add(name+(isDining(p)?' 這天通常休息，請向店方確認或改期。':' 這天休館或停駛，請改到其他日子。'),p);
+ else if(h.last&&start>mins(h.last))add(name+(isDining(p)?' 已過最後落單時間 ':' 已過最後入場或登記時間 ')+h.last+'。',p);
  else if(h.close&&end>mins(h.close))add(name+' 預計 '+clock(end)+' 結束，超出 '+h.close+' 的開放時段。',p);
  else if(h.open&&start<mins(h.open))add(name+' 通常 '+h.open+' 才開放，請延後到訪。',p);
  if(h.season)add(name+' ｜ '+h.season,p);
@@ -161,14 +233,23 @@ function schedule(t,index){
  rows.push({s,p,name,start,end,travel,prev,fee,i,leg,viaCustom});
  if(p){prev=p;via=false}else if(prev)via=true;
  }
+ const returnLeg=endpoint(prev,bounds.exit,t.mode,via);
+ const latest=bounds.limit===null?null:bounds.limit-(returnLeg?.leg.minutes||0);
+ if(latest!==null){
+   if((rows.length?end:Math.max(bounds.ready,bounds.start))>latest)add((rows.length?'最後一站預計 '+clock(end)+' 結束，':'按目前出發時間，')+'可能趕不上回程。最遲 '+timeLabel(latest)+' 要從'+(prev?.name||'最後一站')+'出發。',null,'warn',returnLeg?routeMap(prev,bounds.exit,t.mode==='drive'):null);
+   else add('回程 '+clock(bounds.dep)+'，最遲 '+timeLabel(latest)+' 從'+(prev?.name||'最後一站')+'出發。'+(bounds.leaveBuffer?'已預留 '+duration(bounds.leaveBuffer)+' 辦理離境手續。':''),null,'tip');
+ }
  if(rows.some(r=>r.p?.region==='星野')&&t.mode!=='drive')add('星野日歸遊請先訂好特急來回車票，抵達後向櫃台預約回程接駁。',null,'tip',transport.bus[1]);
  if(rows.length&&end>1320&&end<1440&&t.mode!=='drive'&&!rows.some(r=>r.p?.region==='星野'))add('行程於 '+clock(end)+' 結束，請確認回程末班車。',null,'warn',transport.jrinfo[1]);
  if(rows.length&&!alerts.some(a=>a.level==='warn')){
  const last=rows.at(-1).p;
- const next=last&&PLACES.filter(c=>c.region===last.region&&!rows.some(r=>r.p?.id===c.id)).sort((a,b)=>journey(last,a,t.mode).meters-journey(last,b,t.mode).meters).find(c=>{const h=hours(c,date);return !h.closed&&!h.season&&Math.max(end+gap(last,c,t.mode),mins(h.open))+c.mins<=Math.min(1260,mins(h.close)||1440)});
+ const next=last&&PLACES.filter(c=>c.region===last.region&&!rows.some(r=>r.p?.id===c.id)).sort((a,b)=>journey(last,a,t.mode).meters-journey(last,b,t.mode).meters).find(c=>{const h=hours(c,date);const when=mealShift(c,Math.max(end+gap(last,c,t.mode),mins(h.open)),c.mins,h);
+ return !h.closed&&!h.season&&(!h.last||when<=mins(h.last))&&when+c.mins<=Math.min(1260,mins(h.close)||1440,bounds.limit===null?1440:bounds.limit-gap(c,bounds.exit,t.mode))});
  if(next)add('順路推薦「'+next.name+'」，從'+last.name+'出發，'+legLine(journey(last,next,t.mode))+'，建議預留 '+duration(next.mins)+'遊覽。',next,'tip');
  else if(last&&!alerts.length)add(last.tip,last,'tip');
  }
  alerts.sort((a,b)=>Number(b.level==='warn')-Number(a.level==='warn'));
- return {date,rows,cost,unknown,alerts,day,index,totals:routeTotals(rows)};
+ const sc={date,rows,cost,unknown,alerts,day,index,...bounds,latest,returnLeg};
+ sc.totals=routeTotals(fullRoute(sc));
+ return sc;
 }

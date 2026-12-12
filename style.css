@@ -180,3 +180,160 @@ dialog{border:0;width:min(510px,94vw);max-width:none;border-radius:20px;max-heig
  .areaMenu .smallSelect{width:82px}
  .reviewCount a{font-size:.75rem}
 }
+/* Trip basics */
+[hidden],body:not(.startPage) #startManage,.startPage .nav nav,.startPage .navtools .new,.startPage .mobilemenu,.startPage .hero,.startPage main.wrap,.startPage #mobilebar{display:none!important}
+.startPage{background:#f4f8f8;min-height:100dvh}
+.startPage header{border-bottom:1px solid var(--edge)}
+.startPage .nav,.startPage footer{max-width:1170px}
+.startPage footer{padding:23px 0;margin-top:32px}
+.startPage .ticketNav{display:flex}
+.startPage .ticketNav span{display:inline}
+#startPage{display:grid;grid-template-columns:1.02fr 1fr;max-width:1170px;margin:clamp(26px,5.3vh,62px) auto 0;overflow:hidden;border-radius:25px;background:white;box-shadow:0 8px 39px #183c4910,0 1px 4px #152b3608}
+.introShot{position:relative;isolation:isolate;display:flex;flex-direction:column;justify-content:flex-end;min-width:0;color:white;padding:clamp(32px,3vw,55px)}
+.introShot img,.introShot:after{position:absolute;inset:0;height:100%;width:100%;z-index:-2;object-fit:cover;object-position:52% 50%}
+.introShot:after{content:'';z-index:-1;background:linear-gradient(0deg,#092830d9,#14253463 40%,#14253400 70%)}
+.welcomeCopy h1{font-size:clamp(2.4rem,3.6vw,3.45rem);line-height:1.35;letter-spacing:.065em;margin:9px 0 10px}
+.welcomeCopy p{font-size:1.04rem;line-height:1.8;letter-spacing:.04em;max-width:23em;text-wrap:pretty}
+.seasonText{font-size:.79rem;letter-spacing:.21em;font-weight:700}
+.shotCaption{display:flex;align-items:center;gap:5px;margin-top:65px;font-size:.85rem}
+.welcomeForm{padding:clamp(27px,3vw,48px) clamp(30px,3.2vw,52px) 26px;min-width:0}
+.basicsTitle,.switchInfo,.privateNote,.tripFields label>span,.tripFields summary,.hotelRibbon,.hotelLeg>span,.fromHotel,.flightLabel,.foodBar{display:flex;align-items:center}
+.basicsTitle,.switchInfo,.hotelRibbon{justify-content:space-between;gap:10px}
+.basicsTitle{margin-bottom:23px}
+.basicsTitle h2{font-size:1.66rem;letter-spacing:.035em}
+.basicsTitle>span{font-size:.8rem;background:var(--tint);color:var(--dark);font-weight:620;border-radius:8px;padding:5px 9px}
+.existing{color:#465e69;margin:-6px 0 15px;font-size:.9rem}
+.tripFields{gap:18px;grid-template-columns:minmax(0,1fr)}
+.tripFields label>span,.tripFields summary,.flightLabel,.hotelLeg>span,.fromHotel{gap:7px}
+.tripFields label>span .icon,.tripFields summary .icon,.fromHotel svg,.flightLabel svg,.hotelLeg>span svg{color:var(--primary)}
+.tripFields .when:first-of-type .icon:first-child{transform:none}
+.tripFields label:has([name="arrive"]) .icon{transform:none}
+.tripFields label:has([name="date"]) .icon{transform:rotate(89deg)!important}
+.when{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:15px}
+.tripFields input,.tripFields .select select{box-sizing:border-box;max-width:100%;min-width:0;line-height:1.45;min-height:46px;background:white}
+.tripFields input[type=date],.tripFields input[type=time]{text-align:left;height:46px}
+.tripFields input::-webkit-date-and-time-value{text-align:left}
+.tripFields .select select:invalid{color:#647585}
+.switchInfo{margin-top:-12px;font-size:.8rem;color:var(--muted)}
+.switchInfo strong{color:var(--primary)}
+.travelType{margin:0;padding:0;border:0;display:grid;grid-template-columns:1fr 1fr;gap:12px;min-width:0}
+.travelType legend{font-size:.92rem;font-weight:590;padding:0;margin:0 0 8px}
+.travelType label{position:relative}
+.travelType input[type=radio]{opacity:0;position:absolute;inset:0;margin:0;cursor:pointer;z-index:1}
+.travelType span{border-radius:10px;justify-content:center;border:1px solid #d7e0e5;color:#435765;min-height:43px}
+.travelType input:checked+span{background:#e7f6f3;border-color:#069b8d;color:#066b60}
+.travelType input:focus-visible+span{outline:2px solid var(--primary);outline-offset:2px}
+.tripFields .buffers{padding:0 0 2px;font-size:.82rem;min-width:0;color:var(--muted)}
+.buffers summary{cursor:pointer;list-style:none;line-height:1.55}
+.buffers summary::-webkit-details-marker{display:none}
+.buffers summary svg:last-child{margin-left:auto}
+.buffers[open] summary svg:last-child{transform:rotate(180deg)}
+.buffers .when{margin-top:14px;color:var(--ink)}
+.buffers label{font-size:.84rem}
+.buffers small{display:block;margin-top:10px}
+.buffers input:disabled{opacity:.45}
+.formError{padding:9px 13px;border-radius:10px;color:#96380d;background:#fff1e6;font-size:.88rem}
+.formError:empty{display:none}
+.startBtn{width:100%;min-height:49px;font-size:1rem;letter-spacing:.045em}
+.privateNote{margin-top:15px;color:#60747e;justify-content:center;gap:6px;font-size:.82rem}
+/* Hotel, meals and airport transfers */
+.hotelRibbon{margin:13px 0 8px;background:#e7f4f2;border:1px solid #d7eae7;padding:8px 13px;border-radius:10px}
+.hotelRibbon button{font-size:.88rem;color:var(--dark);min-height:27px;text-align:left;font-weight:620}
+.hotelRibbon button:last-child{font-size:.82rem;flex:none;background:white;border-radius:7px;padding:3px 9px}
+.hotelRibbon button:hover{text-decoration:underline}
+.hotelRibbon+.areaMenu{margin-top:10px}
+.foodBar{overflow:auto;scrollbar-width:none;gap:7px;margin:-3px 0 13px}
+.foodBar button{color:var(--muted);font-size:.85rem;white-space:nowrap;padding:6px 8px;border-radius:8px}
+.foodBar .on,.foodBar button:hover{color:var(--dark);background:#dff2ef}
+.foodBar .on{font-weight:700}
+.startEdge,.endEdge,.hotelLeg{font-size:.85rem;line-height:1.5;background:#f3f7f8;padding:10px 12px;border-radius:10px;margin:8px 0;color:#294656;overflow-wrap:anywhere}
+.fromHotel,.flightLabel,.hotelLeg>span{font-weight:630;font-size:.86rem}
+.fromHotel .link{font-size:.8rem;flex:none;margin-left:auto}
+.flightLabel{margin:1px 0 3px}
+.startHint{font-size:.8rem;color:#506776;margin:3px 0 0}
+.baseLeg{margin:0 0 3px}
+.baseLeg .legLink{padding:2px 0}
+.endEdge .legBar,.startEdge+.legBar{margin:0 0 4px 5px;padding:1px 0 3px 9px}
+.hotelLeg{margin:10px 0 14px;background:var(--tint)}
+.hotelLeg .ext{font-size:.87rem;padding-bottom:0}
+.daySummary .startEdge,.daySummary .endEdge{break-inside:avoid}
+.daySummary .fromHotel,.daySummary .flightLabel{font-size:.92rem}
+.cardHeading button:first-child{min-width:0;line-height:1.35}
+.legChip{line-height:1.5}
+.legChip br{display:block}
+
+#cats button{padding-inline:12px}
+.daterow{margin-bottom:12px}
+#plan .noStops{padding:14px 10px}
+#plan .noStops p{margin:5px 0}
+#plan .noStops .outline{padding:6px 12px;min-height:36px}
+#plan .noStops>svg{display:none}
+#plan .dayBar{margin:10px 0 4px}
+.startEdge+.stops>.legBar:first-child{margin-top:-5px}
+@media (max-width:1120px){#startPage{grid-template-columns:.85fr 1fr}.welcomeForm{padding:30px}.shotCaption{margin-top:36px}}
+@media(max-width:890px){
+ #startPage{display:block;margin-top:22px;max-width:590px;border-radius:19px}
+ .introShot{height:190px;padding:25px 27px}
+ .introShot:after{background:linear-gradient(0deg,#0f2b36aa,#14253401 95%)}
+ .introShot img{object-position:center 48%}
+ .shotCaption{display:none}
+ .welcomeCopy h1{font-size:2rem;margin:6px 0}
+ .welcomeCopy p{font-size:.95rem;letter-spacing:0;max-width:none}
+ .welcomeForm{padding:25px 30px 23px}
+ .startPage footer{margin:22px auto 0}
+ .startPage .navtools{gap:16px}
+}
+@media(max-width:600px){
+ .startPage .nav{padding-inline:2px}
+ .startPage .ticketNav,.startPage #startManage{font-size:.84rem}
+ .startPage .ticketNav{gap:5px}
+ .startPage #startManage:not([hidden])+.ticketNav span{display:none}
+ #startPage{margin-top:14px;border-radius:17px}
+ .introShot{height:148px;padding:18px 19px}
+ .welcomeCopy h1{font-size:1.78rem;margin:4px 0}
+ .welcomeCopy p{font-size:.83rem;line-height:1.52}
+ .seasonText{font-size:.65rem}
+ .welcomeForm{padding:18px 17px}
+ .basicsTitle h2{font-size:1.23rem}
+ .basicsTitle{margin:0 0 15px}
+ .basicsTitle>span{font-size:.75rem;padding:4px 6px}
+ .tripFields{gap:14px}
+ .tripFields label,.travelType legend{font-size:.87rem}
+ .tripFields label{gap:5px}
+ .when{gap:10px;grid-template-columns:minmax(0,1.22fr) minmax(0,1fr)}
+ .tripFields input[type=date],.tripFields input[type=time],.tripFields .select select{height:42px;min-height:42px;padding:7px}
+ .tripFields .select select{padding-right:25px}
+ .switchInfo{margin-top:-9px;font-size:.75rem}
+ .travelType legend{margin-bottom:5px}
+ .buffers .when{grid-template-columns:1fr 1fr}
+ .buffers label{font-size:.78rem}
+ .travelType span{min-height:40px}
+ .startBtn{min-height:45px}
+ .travelHint{font-size:.78rem}
+ .privateNote{margin-top:12px;font-size:.76rem}
+ .hotelRibbon{margin:9px 0;padding:7px 8px;gap:4px}
+ .hotelRibbon button,.hotelRibbon button:last-child{font-size:.78rem;gap:4px}
+ .hotelRibbon button:last-child{padding:4px 7px}
+ .hotelRibbon button:first-child svg:first-child{display:none}
+ .legChip br{display:block}
+ .foodBar{margin:-1px -4vw 11px;padding:0 4vw}
+ .startPage footer{padding:16px 0}
+ #plan .startEdge{padding:9px}
+}
+@media(max-width:375px){
+ .welcomeForm{padding:16px 12px}
+ .tripFields input[type=time],.tripFields input[type=date]{font-size:.9rem;padding-inline:5px}
+ .welcomeCopy p{font-size:.76rem}
+ .introShot{padding:15px}
+ .travelHint{font-size:.75rem}
+ .hotelRibbon button:first-child svg{display:none}
+ .hotelRibbon button:last-child svg{display:none}
+ .legChip .icon{display:none}
+}
+
+@media(min-width:900px){.cardHeading button:first-child{font-size:1rem;text-wrap:pretty}.legChip{gap:8px}}
+.cardHeading button:first-child{word-break:normal;text-wrap:pretty}
+.flightLabel{font-size:.82rem}
+.startEdge .startHint{line-height:1.55}
+#plan .noStops{margin:3px 0}
+#plan .stops:has(.noStops)+.routeFooter{justify-content:flex-start}

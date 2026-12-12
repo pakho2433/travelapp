@@ -6,17 +6,18 @@
 <meta name="description" content="自由配搭北海道景點，按地區規劃每日路線、比較景點距離和交通時間、查看 Google 評價及門票，匯出個人行程表。">
 <meta name="theme-color" content="#007e74">
 <link rel="icon" href="mark.svg"><link rel="preload" as="image" href="photos/cover11.jpg">
-<link rel="stylesheet" href="assets/leaflet.css"><link rel="stylesheet" href="style.css?v=2.1">
-<script defer src="places.js?v=2.1"></script><script defer src="icons.js"></script><script defer src="planner.js?v=2.1"></script><script defer src="app.js?v=2.1"></script>
+<link rel="stylesheet" href="assets/leaflet.css"><link rel="stylesheet" href="style.css?v=3.0">
+<script defer src="places.js?v=3.0"></script><script defer src="icons.js"></script><script defer src="planner.js?v=3.0"></script><script defer src="app.js?v=3.0"></script>
 </head>
-<body>
+<body class="startPage">
 <header><div class="wrap nav">
 <button class="brand" data-act="home" aria-label="旅日和首頁"><img src="mark.svg" alt=""><b>旅日和</b><span>試行版</span></button>
 <nav id="nav"></nav>
-<div class="navtools"><button data-act="tickets" class="ticketNav" aria-label="票券與交通"><i data-i="Ticket"></i><span>票券與交通</span></button>
+<div class="navtools"><button id="startManage" data-act="manage" hidden>已儲存旅程</button><button data-act="tickets" class="ticketNav" aria-label="票券與交通"><i data-i="Ticket"></i><span>票券與交通</span></button>
 <button data-act="new" class="solid new"><i data-i="Plus"></i>新增旅程</button>
 <button data-act="menu" class="mobilemenu" aria-label="主選單"><i data-i="Menu"></i></button></div>
 </div></header>
+<div id="startPage" class="wrap" hidden></div>
 <section class="hero" id="hero" aria-label="北海道風景">
 <div class="wrap heroInner">
 <div class="titleline"><h1 id="title">北海道自由行</h1>
@@ -24,7 +25,7 @@
 <p>自由配搭景點，規劃專屬你的北海道之旅</p>
 <form id="search" role="search">
 <label class="region"><i data-i="MapPin"></i><select id="region" aria-label="選擇地區"><option value="">全部地區</option></select><i data-i="ChevronDown"></i></label>
-<input id="query" type="search" autocomplete="off" placeholder="搜尋景點、城市或活動" aria-label="搜尋景點、城市或活動">
+<input id="query" type="search" autocomplete="off" placeholder="搜尋景點、商場或餐廳" aria-label="搜尋景點、商場或餐廳">
 <button class="solid searchbtn" aria-label="搜尋"><i data-i="Search"></i></button></form>
 <div class="slides"><span><i data-i="MapPin"></i><span id="caption">美瑛・四季彩之丘</span></span>
 <button aria-label="上一張風景" data-act="prev"><i data-i="ChevronLeft"></i></button><button aria-label="下一張風景" data-act="next"><i data-i="ChevronRight"></i></button></div>
@@ -33,7 +34,7 @@
 <section id="browse" aria-label="探索景點">
 <div class="toolbar"><h2 id="browseTitle">探索景點</h2><span id="count" aria-live="polite"></span><div class="spacer"></div>
 <button data-act="filter" class="filter"><i data-i="SlidersHorizontal"></i>篩選</button><div id="modes"></div></div>
-<div id="areaNav"></div><div id="cats"></div><div id="activeFilters"></div>
+<div id="areaNav"></div><div id="cats"></div><div id="foodBar"></div><div id="activeFilters"></div>
 <div id="results"></div></section>
 <div class="scrim" data-act="drawerClose"></div><aside id="plan" aria-label="每日行程"></aside>
 </main>
