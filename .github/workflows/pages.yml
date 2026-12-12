@@ -25,6 +25,13 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Checkout Hokkaido planner
+        uses: actions/checkout@v4
+        with:
+          ref: 76c633e193d6c24552bd0b9757c556b63eccc0e4 # hokkaido
+          path: hokkaido-source
+          persist-credentials: false
+
       - name: Setup Pages
         uses: actions/configure-pages@v5
 
@@ -35,6 +42,9 @@ jobs:
           cp styles.css _site/styles.css
           cp app.js _site/app.js
           cp .nojekyll _site/.nojekyll
+          mkdir -p _site/hokkaido
+          cp hokkaido-source/{index.html,app.js,style.css,planner.js,places.js,icons.js,mark.svg} _site/hokkaido/
+          cp -R hokkaido-source/{assets,photos} _site/hokkaido/
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
